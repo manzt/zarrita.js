@@ -20,7 +20,7 @@
 		"publint": "^0.3.25",
 		"tintype": "^0.2.0",
 		"typescript": "^7.0.2",
-		"vitest": "^4.1.10"
+		"vitest": "^5.1.2"
 	},
 	"packageManager": "pnpm@12.21.0"
 }
