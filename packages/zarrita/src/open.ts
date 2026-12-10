@@ -34,10 +34,23 @@ import type {
 import {
 	ensureCorrectScalar,
 	jsonDecodeObject,
-	rethrowUnless,
 	v2ToV3ArrayMetadata,
 	v2ToV3GroupMetadata,
 } from "./util.js";
+
+/**
+ * Rethrow `err` unless it means there is nothing of this version (or kind)
+ * here, so the next one can be tried: the key is missing, or it holds
+ * something that isn't JSON (some servers answer a missing key with an HTML
+ * page). Metadata that parses but can't be used, like an unsupported dtype,
+ * is rethrown so the caller sees why it failed rather than "not found".
+ */
+function rethrowUnlessMissing(err: unknown): void {
+	if (err instanceof NotFoundError) return;
+	if (err instanceof InvalidMetadataError && err.cause instanceof SyntaxError)
+		return;
+	throw err;
+}
 
 /**
  * If the backing store carries `arrayExtensions` (typically contributed by
@@ -126,7 +139,7 @@ async function openV2<Store extends Readable>(
 	if (options.kind === "array") return openArrayV2(loc, attrs, signal);
 	if (options.kind === "group") return openGroupV2(loc, attrs, signal);
 	return openArrayV2(loc, attrs, signal).catch((err) => {
-		rethrowUnless(err, NotFoundError, InvalidMetadataError);
+		rethrowUnlessMissing(err);
 		return openGroupV2(loc, attrs, signal);
 	});
 }
@@ -300,7 +313,7 @@ export async function open<Store extends Readable>(
 	let openPrimary = versionMax === "v2" ? open.v2 : open.v3;
 	let openSecondary = versionMax === "v2" ? open.v3 : open.v2;
 	return openPrimary(location, options).catch((err) => {
-		rethrowUnless(err, NotFoundError, InvalidMetadataError);
+		rethrowUnlessMissing(err);
 		return openSecondary(location, options);
 	});
 }
