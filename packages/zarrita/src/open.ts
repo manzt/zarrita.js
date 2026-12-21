@@ -77,7 +77,7 @@ function createVersionCounter() {
 		},
 		versionMax(store: Readable): "v2" | "v3" {
 			let counts = getCounts(store);
-			return counts.v3 > counts.v2 ? "v3" : "v2";
+			return counts.v3 >= counts.v2 ? "v3" : "v2";
 		},
 	};
 }
