@@ -34,22 +34,33 @@ import type {
 import {
 	ensureCorrectScalar,
 	jsonDecodeObject,
+	rethrowUnless,
 	v2ToV3ArrayMetadata,
 	v2ToV3GroupMetadata,
 } from "./util.js";
 
 /**
- * Rethrow `err` unless it means there is nothing of this version (or kind)
- * here, so the next one can be tried: the key is missing, or it holds
- * something that isn't JSON (some servers answer a missing key with an HTML
- * page). Metadata that parses but can't be used, like an unsupported dtype,
- * is rethrown so the caller sees why it failed rather than "not found".
+ * Open with `fallback` after `err`, if `err` means the first attempt found
+ * nothing it could use. Metadata that was found but rejected (an
+ * `InvalidMetadataError`, like an unsupported dtype) is a better answer than
+ * the fallback's "not found", so it is rethrown when the fallback finds
+ * nothing either.
  */
-function rethrowUnlessMissing(err: unknown): void {
-	if (err instanceof NotFoundError) return;
-	if (err instanceof InvalidMetadataError && err.cause instanceof SyntaxError)
-		return;
-	throw err;
+async function openFallback<T>(
+	err: unknown,
+	fallback: () => Promise<T>,
+): Promise<T> {
+	rethrowUnless(err, NotFoundError, InvalidMetadataError);
+	try {
+		return await fallback();
+	} catch (fallbackErr) {
+		if (
+			err instanceof InvalidMetadataError &&
+			fallbackErr instanceof NotFoundError
+		)
+			throw err;
+		throw fallbackErr;
+	}
 }
 
 /**
@@ -138,10 +149,9 @@ async function openV2<Store extends Readable>(
 	signal?.throwIfAborted();
 	if (options.kind === "array") return openArrayV2(loc, attrs, signal);
 	if (options.kind === "group") return openGroupV2(loc, attrs, signal);
-	return openArrayV2(loc, attrs, signal).catch((err) => {
-		rethrowUnlessMissing(err);
-		return openGroupV2(loc, attrs, signal);
-	});
+	return openArrayV2(loc, attrs, signal).catch((err) =>
+		openFallback(err, () => openGroupV2(loc, attrs, signal)),
+	);
 }
 
 async function openArrayV2<Store extends Readable>(
@@ -312,10 +322,9 @@ export async function open<Store extends Readable>(
 	// because this enables us to use vi.spyOn during testing.
 	let openPrimary = versionMax === "v2" ? open.v2 : open.v3;
 	let openSecondary = versionMax === "v2" ? open.v3 : open.v2;
-	return openPrimary(location, options).catch((err) => {
-		rethrowUnlessMissing(err);
-		return openSecondary(location, options);
-	});
+	return openPrimary(location, options).catch((err) =>
+		openFallback(err, () => openSecondary(location, options)),
+	);
 }
 
 /**
