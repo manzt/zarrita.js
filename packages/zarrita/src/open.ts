@@ -40,6 +40,30 @@ import {
 } from "./util.js";
 
 /**
+ * Open with `fallback` after `err`, if `err` means the first attempt found
+ * nothing it could use. Metadata that was found but rejected (an
+ * `InvalidMetadataError`, like an unsupported dtype) is a better answer than
+ * the fallback's "not found", so it is rethrown when the fallback finds
+ * nothing either.
+ */
+async function openFallback<T>(
+	err: unknown,
+	fallback: () => Promise<T>,
+): Promise<T> {
+	rethrowUnless(err, NotFoundError, InvalidMetadataError);
+	try {
+		return await fallback();
+	} catch (fallbackErr) {
+		if (
+			err instanceof InvalidMetadataError &&
+			fallbackErr instanceof NotFoundError
+		)
+			throw err;
+		throw fallbackErr;
+	}
+}
+
+/**
  * If the backing store carries `arrayExtensions` (typically contributed by
  * a virtual-format adapter built on `defineStoreExtension`), wrap the array
  * with them before handing it back. Inner-first, outer-last: the outermost
@@ -125,10 +149,9 @@ async function openV2<Store extends Readable>(
 	signal?.throwIfAborted();
 	if (options.kind === "array") return openArrayV2(loc, attrs, signal);
 	if (options.kind === "group") return openGroupV2(loc, attrs, signal);
-	return openArrayV2(loc, attrs, signal).catch((err) => {
-		rethrowUnless(err, NotFoundError, InvalidMetadataError);
-		return openGroupV2(loc, attrs, signal);
-	});
+	return openArrayV2(loc, attrs, signal).catch((err) =>
+		openFallback(err, () => openGroupV2(loc, attrs, signal)),
+	);
 }
 
 async function openArrayV2<Store extends Readable>(
@@ -299,10 +322,9 @@ export async function open<Store extends Readable>(
 	// because this enables us to use vi.spyOn during testing.
 	let openPrimary = versionMax === "v2" ? open.v2 : open.v3;
 	let openSecondary = versionMax === "v2" ? open.v3 : open.v2;
-	return openPrimary(location, options).catch((err) => {
-		rethrowUnless(err, NotFoundError, InvalidMetadataError);
-		return openSecondary(location, options);
-	});
+	return openPrimary(location, options).catch((err) =>
+		openFallback(err, () => openSecondary(location, options)),
+	);
 }
 
 /**
