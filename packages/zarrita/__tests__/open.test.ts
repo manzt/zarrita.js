@@ -9,31 +9,18 @@ import {
 	type RangeQuery,
 	ZipFileStore,
 } from "@zarrita/storage";
-import {
-	afterAll,
-	afterEach,
-	assert,
-	beforeAll,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { NotFoundError } from "../src/errors.js";
+import { InvalidMetadataError, NotFoundError } from "../src/errors.js";
 import { root } from "../src/hierarchy.js";
-import type {
-	ArrayMetadata,
-	ArrayMetadataV2,
-	GroupMetadata,
-	GroupMetadataV2,
-} from "../src/metadata.js";
+import type { ArrayMetadata, ArrayMetadataV2 } from "../src/metadata.js";
 import { open } from "../src/open.js";
 import {
 	BoolArray,
 	ByteStringArray,
 	UnicodeStringArray,
 } from "../src/typedarray.js";
+import { jsonEncodeObject } from "../src/util.js";
 
 function range(n: number) {
 	return Array.from({ length: n }, (_, i) => i);
@@ -42,128 +29,112 @@ function range(n: number) {
 let __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 describe("open (v2 vs v3 priority)", () => {
-	function meta_store(
-		entries: Record<
-			AbsolutePath,
-			ArrayMetadata | GroupMetadata | ArrayMetadataV2 | GroupMetadataV2
-		>,
-	): Map<AbsolutePath, Uint8Array> {
-		let enc = new TextEncoder();
+	let v2Array: ArrayMetadataV2 = {
+		zarr_format: 2,
+		chunks: [2],
+		shape: [4],
+		compressor: null,
+		dtype: "<i2",
+		fill_value: 0,
+		filters: null,
+		order: "C",
+	};
+	let v3Array: ArrayMetadata = {
+		zarr_format: 3,
+		node_type: "array",
+		data_type: "int32",
+		shape: [4],
+		chunk_grid: { name: "regular", configuration: { chunk_shape: [2] } },
+		codecs: [],
+		chunk_key_encoding: { name: "default", configuration: { separator: "/" } },
+		fill_value: null,
+		attributes: {},
+	};
+
+	function store_root() {
 		let store = new Map<AbsolutePath, Uint8Array>();
-		for (let [k, v] of Object.entries(entries)) {
-			store.set(k as AbsolutePath, enc.encode(JSON.stringify(v)));
-		}
-		return store;
+		store.set("/v2/.zgroup", jsonEncodeObject({ zarr_format: 2 }));
+		store.set("/v2/foo/.zarray", jsonEncodeObject(v2Array));
+		store.set(
+			"/v3/zarr.json",
+			jsonEncodeObject({ zarr_format: 3, node_type: "group", attributes: {} }),
+		);
+		store.set("/v3/foo/zarr.json", jsonEncodeObject(v3Array));
+		return root(store);
 	}
 
-	let store_root = () =>
-		root(
-			meta_store({
-				"/v2/.zgroup": {
-					zarr_format: 2,
-				},
-				"/v2/foo/.zarray": {
-					zarr_format: 2,
-					chunks: [2],
-					shape: [4],
-					compressor: null,
-					dtype: "<i2",
-					fill_value: 0,
-					filters: null,
-					order: "C",
-				},
-				"/v3/zarr.json": {
-					zarr_format: 3,
-					node_type: "group",
-					attributes: {},
-				},
-				"/v3/foo/zarr.json": {
-					zarr_format: 3,
-					node_type: "array",
-					data_type: "int32",
-					shape: [4],
-					chunk_grid: {
-						name: "regular",
-						configuration: {
-							chunk_shape: [2],
-						},
-					},
-					codecs: [],
-					chunk_key_encoding: {
-						name: "default",
-						configuration: {
-							separator: "/",
-						},
-					},
-					fill_value: null,
-					attributes: {},
-				},
-			}),
+	it("only requests zarr.json for the first v3 open", async () => {
+		let loc = store_root();
+		let get = vi.spyOn(loc.store, "get");
+		await open(loc.resolve("v3"));
+		expect(get.mock.calls.map(([key]) => key)).toEqual(["/v3/zarr.json"]);
+	});
+
+	it("prefers the last successful version over the most frequent one", async () => {
+		let loc = store_root();
+		await open(loc.resolve("v3"));
+		await open(loc.resolve("v3/foo"));
+		await open(loc.resolve("v2"));
+
+		let get = vi.spyOn(loc.store, "get");
+		await open(loc.resolve("v2/foo"), { kind: "array", attrs: false });
+		await open(loc.resolve("v3"), { kind: "group", attrs: false });
+		await open(loc.resolve("v3/foo"));
+		expect(get.mock.calls.map(([key]) => key)).toEqual([
+			"/v2/foo/.zarray",
+			"/v3/.zgroup",
+			"/v3/zarr.json",
+			"/v3/foo/zarr.json",
+		]);
+	});
+
+	it("ignores failed opens when choosing the next version", async () => {
+		let loc = store_root();
+		await open.v2(loc.resolve("v2"));
+		await expect(open.v3(loc.resolve("v3"), { kind: "array" })).rejects.toThrow(
+			NotFoundError,
 		);
-
-	afterEach(() => {
-		vi.restoreAllMocks();
-	});
-
-	it("prioritizes v2 by default", async () => {
-		let store = store_root();
-		let v2_spy = vi.spyOn(open, "v2");
-		let v3_spy = vi.spyOn(open, "v3");
-		await open(store.resolve("v2/foo"));
-		await open(store.resolve("v2"));
-		expect(v2_spy).toHaveBeenCalledTimes(2);
-		expect(v3_spy).toHaveBeenCalledTimes(0);
-	});
-
-	it("prioritizes v3 after opening v3 more times", async () => {
-		let store = store_root();
-		let v2_spy = vi.spyOn(open, "v2");
-		let v3_spy = vi.spyOn(open, "v3");
-
-		// Simulate opening v3 more times than v2
-		await open(store.resolve("v3"));
-		await open(store.resolve("v3"));
-		await open(store.resolve("v3/foo"));
-
-		// Assuming v2 is the default and tried first
-		expect(v2_spy).toHaveBeenCalledTimes(1);
-		expect(v3_spy).toHaveBeenCalledTimes(3);
+		let get = vi.spyOn(loc.store, "get");
+		await open(loc.resolve("v2/foo"), { attrs: false });
+		expect(get.mock.calls.map(([key]) => key)).toEqual(["/v2/foo/.zarray"]);
 	});
 
 	it("falls back to v3 when v2 metadata is not valid JSON", async () => {
-		let enc = new TextEncoder();
-		let store = new Map();
-		// Simulate a server that returns non-JSON (e.g., HTML error page) for v2 keys
-		store.set("/.zattrs", enc.encode("<html>Not Found</html>"));
-		store.set(
-			"/zarr.json",
-			enc.encode(
-				JSON.stringify({
-					zarr_format: 3,
-					node_type: "group",
-					attributes: {},
-				}),
-			),
+		let loc = store_root();
+		await open.v2(loc.resolve("v2"));
+		loc.store.set(
+			"/v3/.zattrs",
+			new TextEncoder().encode("<html>Not Found</html>"),
 		);
-		let node = await open(root(store));
+		let node = await open(loc.resolve("v3"));
 		expect(node.attrs).toStrictEqual({});
 	});
 
-	it("switches back to prioritizing v2 after opening v2 more times", async () => {
-		let store = store_root();
-		let v2_spy = vi.spyOn(open, "v2");
-		let v3_spy = vi.spyOn(open, "v3");
+	it("reports invalid v2 metadata when v3 is missing", async () => {
+		let loc = store_root();
+		await open.v2(loc.resolve("v2"));
+		loc.store.set("/.zarray", jsonEncodeObject({ ...v2Array, dtype: "<c8" }));
+		for (let options of [{}, { kind: "array" as const }]) {
+			let err = await open(loc, options).catch((e) => e);
+			expect(err).toBeInstanceOf(InvalidMetadataError);
+			expect(err.message).toBe("Unsupported or unknown dtype: <c8");
+		}
+	});
 
-		// Simulate initial opening of v3
-		await open(store.resolve("v3"));
+	it("reports invalid v3 metadata unless v2 is usable", async () => {
+		let loc = store_root();
+		loc.store.set(
+			"/zarr.json",
+			jsonEncodeObject({ ...v3Array, data_type: "complex64" }),
+		);
+		let err = await open(loc).catch((e) => e);
+		expect(err).toBeInstanceOf(InvalidMetadataError);
+		expect(err.message).toBe("Unknown or unsupported dataType: complex64");
 
-		// Now, simulate opening v2 more times than v3
-		await open(store.resolve("v2"));
-		await open(store.resolve("v2/foo"));
-		await open(store.resolve("v2"));
-
-		expect(v2_spy).toHaveBeenCalledTimes(4);
-		expect(v3_spy).toHaveBeenCalledTimes(2);
+		// Usable v2 metadata still wins over unusable v3 metadata.
+		loc.store.set("/.zarray", jsonEncodeObject(v2Array));
+		let arr = await open(loc, { kind: "array" });
+		expect(arr.dtype).toBe("int16");
 	});
 });
 
@@ -1176,6 +1147,35 @@ describe("v3", async () => {
 				stride: [1],
 			});
 		});
+	});
+
+	it("1d.chunked.compressed.sharded.start.i2", async () => {
+		let ranges: RangeQuery[] = [];
+		let base = store.store;
+		let spy_store = {
+			get: (key: AbsolutePath) => base.get(key),
+			getRange: (key: AbsolutePath, range: RangeQuery) => {
+				ranges.push(range);
+				return base.getRange(key, range);
+			},
+		};
+		let arr = await open.v3(
+			root(spy_store).resolve("1d.chunked.compressed.sharded.start.i2"),
+			{ kind: "array" },
+		);
+		expect(await arr.getChunk([0])).toStrictEqual({
+			data: new Int16Array([1]),
+			shape: [1],
+			stride: [1],
+		});
+		expect(await arr.getChunk([1])).toStrictEqual({
+			data: new Int16Array([2]),
+			shape: [1],
+			stride: [1],
+		});
+		// The shard index is read from the start of the shard, not its suffix.
+		expect(ranges[0]).toHaveProperty("offset", 0);
+		expect(ranges[0]).not.toHaveProperty("suffixLength");
 	});
 
 	describe("1d.chunked.filled.compressed.sharded.i2", async () => {

@@ -40,6 +40,30 @@ import {
 } from "./util.js";
 
 /**
+ * Open with `fallback` after `err`, if `err` means the first attempt found
+ * nothing it could use. Metadata that was found but rejected (an
+ * `InvalidMetadataError`, like an unsupported dtype) is a better answer than
+ * the fallback's "not found", so it is rethrown when the fallback finds
+ * nothing either.
+ */
+async function openFallback<T>(
+	err: unknown,
+	fallback: () => Promise<T>,
+): Promise<T> {
+	rethrowUnless(err, NotFoundError, InvalidMetadataError);
+	try {
+		return await fallback();
+	} catch (fallbackErr) {
+		if (
+			err instanceof InvalidMetadataError &&
+			fallbackErr instanceof NotFoundError
+		)
+			throw err;
+		throw fallbackErr;
+	}
+}
+
+/**
  * If the backing store carries `arrayExtensions` (typically contributed by
  * a virtual-format adapter built on `defineStoreExtension`), wrap the array
  * with them before handing it back. Inner-first, outer-last: the outermost
@@ -63,23 +87,11 @@ async function maybeExtend<D extends DataType, S extends Readable>(
 	return await variadic(array, ...exts);
 }
 
-export let VERSION_COUNTER = createVersionCounter();
-function createVersionCounter() {
-	let versionCounts = new WeakMap<Readable, { v2: number; v3: number }>();
-	function getCounts(store: Readable) {
-		let counts = versionCounts.get(store) ?? { v2: 0, v3: 0 };
-		versionCounts.set(store, counts);
-		return counts;
-	}
-	return {
-		increment(store: Readable, version: "v2" | "v3") {
-			getCounts(store)[version] += 1;
-		},
-		versionMax(store: Readable): "v2" | "v3" {
-			let counts = getCounts(store);
-			return counts.v3 > counts.v2 ? "v3" : "v2";
-		},
-	};
+type Version = "v2" | "v3";
+let lastVersion = new WeakMap<Readable, Version>();
+
+export function versionOrder(store: Readable): [Version, Version] {
+	return lastVersion.get(store) === "v2" ? ["v2", "v3"] : ["v3", "v2"];
 }
 
 async function loadAttrs(
@@ -123,12 +135,18 @@ async function openV2<Store extends Readable>(
 	let attrs = {};
 	if (options.attrs ?? true) attrs = await loadAttrs(loc, signal);
 	signal?.throwIfAborted();
-	if (options.kind === "array") return openArrayV2(loc, attrs, signal);
-	if (options.kind === "group") return openGroupV2(loc, attrs, signal);
-	return openArrayV2(loc, attrs, signal).catch((err) => {
-		rethrowUnless(err, NotFoundError, InvalidMetadataError);
-		return openGroupV2(loc, attrs, signal);
-	});
+	let node: Array<DataType, Store> | Group<Store>;
+	if (options.kind === "group") {
+		node = await openGroupV2(loc, attrs, signal);
+	} else if (options.kind === "array") {
+		node = await openArrayV2(loc, attrs, signal);
+	} else {
+		node = await openArrayV2(loc, attrs, signal).catch((err) =>
+			openFallback(err, () => openGroupV2(loc, attrs, signal)),
+		);
+	}
+	lastVersion.set(loc.store, "v2");
+	return node;
 }
 
 async function openArrayV2<Store extends Readable>(
@@ -141,7 +159,6 @@ async function openArrayV2<Store extends Readable>(
 	if (!meta) {
 		throw new NotFoundError("v2 array", { path });
 	}
-	VERSION_COUNTER.increment(location.store, "v2");
 	return maybeExtend(
 		new Array(
 			location.store,
@@ -161,30 +178,11 @@ async function openGroupV2<Store extends Readable>(
 	if (!meta) {
 		throw new NotFoundError("v2 group", { path });
 	}
-	VERSION_COUNTER.increment(location.store, "v2");
 	return new Group(
 		location.store,
 		location.path,
 		v2ToV3GroupMetadata(jsonDecodeObject(meta), attrs),
 	);
-}
-
-async function _openV3<Store extends Readable>(
-	location: Location<Store>,
-	signal?: AbortSignal,
-) {
-	let { store, path } = location.resolve("zarr.json");
-	let meta = await location.store.get(path, { signal });
-	if (!meta) {
-		throw new NotFoundError("v3 array or group", { path });
-	}
-	let metaDoc: ArrayMetadata<DataType> | GroupMetadata = jsonDecodeObject(meta);
-	if (metaDoc.node_type === "array") {
-		metaDoc.fill_value = ensureCorrectScalar(metaDoc);
-	}
-	return metaDoc.node_type === "array"
-		? maybeExtend(new Array(store, location.path, metaDoc))
-		: new Group(store, location.path, metaDoc);
 }
 
 type OpenV3Options = {
@@ -208,20 +206,29 @@ function openV3<Store extends Readable>(
 ): Promise<Array<DataType, Store> | Group<Store>>;
 
 async function openV3<Store extends Readable>(
-	location: Location<Store>,
+	location: Location<Store> | Store,
 	options: OpenV3Options = {},
 ): Promise<Array<DataType, Store> | Group<Store>> {
 	let loc = "store" in location ? location : new Location(location);
-	let node = await _openV3(loc, options.signal);
-	VERSION_COUNTER.increment(loc.store, "v3");
-	if (options.kind === undefined) return node;
-	if (options.kind === "array" && node instanceof Array) return node;
-	if (options.kind === "group" && node instanceof Group) return node;
-	let kind: "array" | "group" = node instanceof Array ? "array" : "group";
-	throw new NotFoundError(`${options.kind} at ${loc.path}`, {
-		path: loc.path,
-		found: kind,
-	});
+	let { store, path } = loc.resolve("zarr.json");
+	let bytes = await store.get(path, { signal: options.signal });
+	if (!bytes) throw new NotFoundError("v3 array or group", { path });
+	let meta: ArrayMetadata | GroupMetadata = jsonDecodeObject(bytes);
+	let node: Array<DataType, Store> | Group<Store>;
+	if (meta.node_type === "array") {
+		meta.fill_value = ensureCorrectScalar(meta);
+		node = await maybeExtend(new Array(store, loc.path, meta));
+	} else {
+		node = new Group(store, loc.path, meta);
+	}
+	if (options.kind !== undefined && options.kind !== node.kind) {
+		throw new NotFoundError(`${options.kind} at ${loc.path}`, {
+			path: loc.path,
+			found: node.kind,
+		});
+	}
+	lastVersion.set(store, "v3");
+	return node;
 }
 
 type OpenOptions = {
@@ -233,8 +240,8 @@ type OpenOptions = {
 /**
  * Open a Zarr array or group, auto-detecting the on-disk format version.
  *
- * Tries Zarr v3 and v2 in the order most likely to succeed for the given
- * store (based on previous opens), falling back to the other version on
+ * Tries Zarr v3 first on a new store. After a successful open, tries that
+ * version first on the same store, falling back to the other version on
  * {@linkcode NotFoundError} or {@linkcode InvalidMetadataError}. Pass `kind`
  * to require a specific node type, or use {@linkcode open.v2} /
  * {@linkcode open.v3} to pin the format.
@@ -293,16 +300,14 @@ export async function open<Store extends Readable>(
 	options: OpenOptions = {},
 ): Promise<Array<DataType, Store> | Group<Store>> {
 	let store = "store" in location ? location.store : location;
-	let versionMax = VERSION_COUNTER.versionMax(store);
-	// Use the open function for the version with the most successful opens.
-	// Note that here we use the dot syntax to access the open functions
-	// because this enables us to use vi.spyOn during testing.
-	let openPrimary = versionMax === "v2" ? open.v2 : open.v3;
-	let openSecondary = versionMax === "v2" ? open.v3 : open.v2;
-	return openPrimary(location, options).catch((err) => {
-		rethrowUnless(err, NotFoundError, InvalidMetadataError);
-		return openSecondary(location, options);
-	});
+	let [primary, secondary] = versionOrder(store);
+	let attempts = {
+		v2: () => open.v2(location, options),
+		v3: () => open.v3(location, options),
+	};
+	return attempts[primary]().catch((err) =>
+		openFallback(err, attempts[secondary]),
+	);
 }
 
 /**
