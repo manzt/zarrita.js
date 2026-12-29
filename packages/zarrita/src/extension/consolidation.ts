@@ -14,7 +14,7 @@ import type {
   GroupMetadataV2,
 } from "../metadata.js";
 import { versionOrder } from "../open.js";
-import { jsonDecodeObject, jsonEncodeObject, rethrowUnless } from "../util.js";
+import { jsonDecodeMetadata, jsonEncodeObject, rethrowUnless } from "../util.js";
 import { defineStoreExtension } from "./define.js";
 
 type ConsolidatedMetadataV2 = {
@@ -116,7 +116,7 @@ async function loadConsolidatedV2(
       path: `/${key}`,
     });
   }
-  let meta: unknown = jsonDecodeObject(bytes);
+  let meta: unknown = jsonDecodeMetadata(bytes);
   if (!isConsolidatedV2(meta)) {
     throw new InvalidMetadataError("Invalid or unsupported v2 consolidated format", {
       path: `/${key}`,
@@ -138,7 +138,7 @@ async function loadConsolidatedV3(
       path: "/zarr.json",
     });
   }
-  let rootMeta: unknown = jsonDecodeObject(bytes);
+  let rootMeta: unknown = jsonDecodeMetadata(bytes);
   if (!isConsolidatedV3(rootMeta)) {
     throw new InvalidMetadataError(
       "Root zarr.json does not contain consolidated_metadata",
@@ -210,7 +210,7 @@ export const withConsolidatedMetadata = defineStoreExtension(
             }
             let maybeBytes = await store.get(key, options);
             if (isMetaKey(key) && maybeBytes) {
-              knownMeta[key] = jsonDecodeObject(maybeBytes);
+              knownMeta[key] = jsonDecodeMetadata(maybeBytes);
             }
             return maybeBytes;
           },

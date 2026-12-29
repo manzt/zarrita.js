@@ -29,6 +29,7 @@ import { Array, Group, Location } from "./hierarchy.js";
 import type { ArrayMetadata, Attributes, DataType, GroupMetadata } from "./metadata.js";
 import {
   ensureCorrectScalar,
+  jsonDecodeMetadata,
   jsonDecodeObject,
   rethrowUnless,
   v2ToV3ArrayMetadata,
@@ -153,7 +154,7 @@ async function openArrayV2<Store extends Readable>(
     new Array(
       location.store,
       location.path,
-      v2ToV3ArrayMetadata(jsonDecodeObject(meta), attrs),
+      v2ToV3ArrayMetadata(jsonDecodeMetadata(meta), attrs),
     ),
   );
 }
@@ -203,7 +204,7 @@ async function openV3<Store extends Readable>(
   let { store, path } = loc.resolve("zarr.json");
   let bytes = await store.get(path, { signal: options.signal });
   if (!bytes) throw new NotFoundError("v3 array or group", { path });
-  let meta: ArrayMetadata | GroupMetadata = jsonDecodeObject(bytes);
+  let meta: ArrayMetadata | GroupMetadata = jsonDecodeMetadata(bytes);
   let node: Array<DataType, Store> | Group<Store>;
   if (meta.node_type === "array") {
     meta.fill_value = ensureCorrectScalar(meta);

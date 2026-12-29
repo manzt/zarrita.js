@@ -68,6 +68,59 @@ export function jsonDecodeObject(bytes: Uint8Array) {
   }
 }
 
+// A JSON string, or a number with its digits. Strings are matched so that
+// digits inside them are skipped.
+const JSON_STRING_OR_NUMBER =
+  /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+const ENCODED_BIGINT = new RegExp(`^${BIGINT_PLACEHOLDER}(-?\\d+)$`);
+
+/**
+ * Decode a metadata document, keeping every digit of the fill values.
+ *
+ * `JSON.parse` rounds integers past 2^53, so a uint64 fill value of 2^64 - 1
+ * would be read as 2^64. Such an integer in a `fill_value` is returned as a
+ * bigint. Anywhere else, like in user attributes, it is a number as usual.
+ */
+export function jsonDecodeMetadata(bytes: Uint8Array) {
+  let doc = jsonDecodeObject(bytes);
+  let str = new TextDecoder().decode(bytes);
+  // Every integer past 2^53 has at least 16 digits.
+  if (!/\d{16}/.test(str)) return doc;
+  let hasBigint = false;
+  let marked = str.replace(JSON_STRING_OR_NUMBER, (token) => {
+    if (!/^-?\d+$/.test(token) || Number.isSafeInteger(Number(token))) return token;
+    hasBigint = true;
+    return `"${BIGINT_PLACEHOLDER}${token}"`;
+  });
+  return hasBigint ? restoreIntegers(JSON.parse(marked), "number") : doc;
+}
+
+function restoreIntegers(
+  value: unknown,
+  as: "number" | "bigint" | "attribute",
+): unknown {
+  if (typeof value === "string") {
+    let digits = value.match(ENCODED_BIGINT)?.[1];
+    if (digits === undefined) return value;
+    return as === "bigint" ? BigInt(digits) : Number(digits);
+  }
+  if (globalThis.Array.isArray(value))
+    return value.map((item) => restoreIntegers(item, as));
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => {
+      let itemAs = as;
+      if (as === "number") {
+        // Attributes can hold a key named `fill_value` too. In v2 consolidated
+        // metadata, they are in documents named `.zattrs`.
+        if (key === "attributes" || key.endsWith(".zattrs")) itemAs = "attribute";
+        else if (key === "fill_value") itemAs = "bigint";
+      }
+      return [key, restoreIntegers(item, itemAs)];
+    }),
+  );
+}
+
 export function byteswapInplace(view: Uint8Array, bytesPerElement: number) {
   const numFlips = bytesPerElement / 2;
   const endByteIndex = bytesPerElement - 1;
@@ -408,6 +461,10 @@ export function ensureCorrectScalar<D extends DataType>(
   ) {
     // @ts-expect-error - We've narrowed the type of fill_value correctly
     return BigInt(metadata.fill_value) as Scalar<D>;
+  }
+  // A large integer is decoded as a bigint before its data type is known.
+  if (typeof metadata.fill_value === "bigint") {
+    return Number(metadata.fill_value) as Scalar<D>;
   }
   // Zarr v3 represents IEEE 754 special float values as strings in JSON.
   // Only applies to floating-point types.
