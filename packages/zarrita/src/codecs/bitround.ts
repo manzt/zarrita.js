@@ -19,29 +19,29 @@ import { unimplementedEncode } from "./_shared.js";
  * Data types are not validated, and `float16` arrays are not supported (reflecting browser support).
  */
 export class BitroundCodec<D extends Float64 | Float32> {
-	kind = "array_to_array";
+  kind = "array_to_array";
 
-	constructor(configuration: { keepbits: number }, _meta: { dataType: D }) {
-		if (configuration.keepbits < 0) {
-			throw new InvalidMetadataError("keepbits must be zero or positive");
-		}
-	}
+  constructor(configuration: { keepbits: number }, _meta: { dataType: D }) {
+    if (configuration.keepbits < 0) {
+      throw new InvalidMetadataError("keepbits must be zero or positive");
+    }
+  }
 
-	static fromConfig<D extends Float32 | Float64>(
-		configuration: { keepbits: number },
-		meta: { dataType: D },
-	): BitroundCodec<D> {
-		return new BitroundCodec(configuration, meta);
-	}
+  static fromConfig<D extends Float32 | Float64>(
+    configuration: { keepbits: number },
+    meta: { dataType: D },
+  ): BitroundCodec<D> {
+    return new BitroundCodec(configuration, meta);
+  }
 
-	encode = unimplementedEncode("bitround");
+  encode = unimplementedEncode("bitround");
 
-	/**
-	 * Decode a chunk of data (no-op).
-	 * @param arr - The chunk to decode
-	 * @returns The decoded chunk
-	 */
-	decode(arr: Chunk<D>): Chunk<D> {
-		return arr; // No-op as bit-rounding is lossy
-	}
+  /**
+   * Decode a chunk of data (no-op).
+   * @param arr - The chunk to decode
+   * @returns The decoded chunk
+   */
+  decode(arr: Chunk<D>): Chunk<D> {
+    return arr; // No-op as bit-rounding is lossy
+  }
 }
