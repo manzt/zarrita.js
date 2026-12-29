@@ -56,12 +56,11 @@ import QuickLRU from "quick-lru";
 
 let cache = new QuickLRU<string, Uint8Array | undefined>({ maxSize: 256 });
 
-let store = await zarr.extendStore(
-  new zarr.FetchStore("https://example.com/data.zarr"),
-  (s) => zarr.withByteCaching(s, { cache }),
+let store = await zarr.extendStore(new zarr.FetchStore("https://example.com/data.zarr"), (s) =>
+  zarr.withByteCaching(s, { cache }),
 );
 
-cache.clear();   // direct control via the user-owned reference
+cache.clear(); // direct control via the user-owned reference
 ```
 
 To narrow or reshape the cache policy, for example to cache only metadata
@@ -69,14 +68,11 @@ files and skip chunk data, pass your own `keyFor` function. It returns a
 string to cache the result under, or `undefined` to skip caching that call:
 
 ```ts
-let store = await zarr.extendStore(
-  new zarr.FetchStore("https://example.com/data.zarr"),
-  (s) => zarr.withByteCaching(s, {
+let store = await zarr.extendStore(new zarr.FetchStore("https://example.com/data.zarr"), (s) =>
+  zarr.withByteCaching(s, {
     keyFor(path, range) {
       if (range !== undefined) return undefined;
-      return /\/(zarr\.json|\.zarray|\.zattrs|\.zgroup)$/.test(path)
-        ? path
-        : undefined;
+      return /\/(zarr\.json|\.zarray|\.zattrs|\.zgroup)$/.test(path) ? path : undefined;
     },
   }),
 );
@@ -138,7 +134,9 @@ const withMetadata = zarr.defineStoreExtension(
     let bytes = await store.get(extOptions.key);
     let meta = JSON.parse(new TextDecoder().decode(bytes));
     return {
-      metadata() { return meta; },
+      metadata() {
+        return meta;
+      },
     };
   },
 );
@@ -150,7 +148,7 @@ store.metadata(); // loaded during initialization
 ### Composition over inheritance
 
 Top-level fields on factory results are shallow-merged across composition
-layers, so an extension *can* put methods directly on the wrapped store.
+layers, so an extension _can_ put methods directly on the wrapped store.
 `withConsolidatedMetadata` does this with `contents()`. It's a first-party
 liberty, used sparingly: the extension system is built around the idea that
 a composed store is still an `AsyncReadable`, and callers that type a
@@ -163,23 +161,21 @@ For your own extensions, prefer in order:
    track internally, pass it in as an option. The store's type stays exactly
    `AsyncReadable`.
 2. **If you must expose state, put the whole surface on one namespace key.**
-   Name it after what the extension *is*. The composed type becomes
+   Name it after what the extension _is_. The composed type becomes
    `AsyncReadable & { events: EventsHandle }`: a store composed with a
-   handle, not a store that *inherits* new methods.
+   handle, not a store that _inherits_ new methods.
 
 `get`, `getRange`, and `arrayExtensions` are reserved.
 
 **Externalized state.** A logging wrapper has nothing of its own to hold:
 
 ```ts
-const withLogging = zarr.defineStoreExtension(
-  (store, opts: { log: (msg: string) => void }) => ({
-    async get(key, options) {
-      opts.log(`get ${key}`);
-      return store.get(key, options);
-    },
-  }),
-);
+const withLogging = zarr.defineStoreExtension((store, opts: { log: (msg: string) => void }) => ({
+  async get(key, options) {
+    opts.log(`get ${key}`);
+    return store.get(key, options);
+  },
+}));
 ```
 
 The caller owns the `log` function. Nothing on the store.
@@ -251,9 +247,8 @@ const withChunkCache = zarr.defineArrayExtension(
   }),
 );
 
-let arr = await zarr.extendArray(
-  await zarr.open(store, { kind: "array" }),
-  (a) => withChunkCache(a, { cache: new Map() }),
+let arr = await zarr.extendArray(await zarr.open(store, { kind: "array" }), (a) =>
+  withChunkCache(a, { cache: new Map() }),
 );
 
 await zarr.get(arr, null); // cache hits are served from the Map
@@ -287,30 +282,26 @@ chunks at the data layer, sharing closure state between both concerns:
 ```ts
 import * as zarr from "zarrita";
 
-const hdf5VirtualZarr = zarr.defineStoreExtension(
-  (inner, opts: { root: string }) => {
-    let parsed = parseHdf5(opts.root); // shared closure state
-    return {
-      async get(key, options) {
-        if (isVirtualMetadataKey(key, parsed)) {
-          return synthesizeJson(key, parsed);
-        }
-        return inner.get(key, options);
-      },
-      arrayExtensions: [
-        zarr.defineArrayExtension(() => ({
-          async getChunk(coords) {
-            return parsed.readChunk(coords);
-          },
-        })),
-      ],
-    };
-  },
-);
+const hdf5VirtualZarr = zarr.defineStoreExtension((inner, opts: { root: string }) => {
+  let parsed = parseHdf5(opts.root); // shared closure state
+  return {
+    async get(key, options) {
+      if (isVirtualMetadataKey(key, parsed)) {
+        return synthesizeJson(key, parsed);
+      }
+      return inner.get(key, options);
+    },
+    arrayExtensions: [
+      zarr.defineArrayExtension(() => ({
+        async getChunk(coords) {
+          return parsed.readChunk(coords);
+        },
+      })),
+    ],
+  };
+});
 
-let store = await zarr.extendStore(raw, (s) =>
-  hdf5VirtualZarr(s, { root: "/my_image" }),
-);
+let store = await zarr.extendStore(raw, (s) => hdf5VirtualZarr(s, { root: "/my_image" }));
 
 // Downstream code knows nothing about the adapter; it just opens and reads.
 let arr = await zarr.open(store, { kind: "array", path: "/my_image" });
