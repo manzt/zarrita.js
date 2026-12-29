@@ -48,7 +48,8 @@ function shardStore() {
       index_codecs: [{ name: "bytes", configuration: { endian: "little" } }],
     },
   );
-  let getChunk = (coord: number[], options?: GetOptions) => getByteGetter(coord, options).get();
+  let getChunk = (coord: number[], options?: GetOptions) =>
+    getByteGetter(coord, options).get();
   return { getChunk, indexFetches };
 }
 

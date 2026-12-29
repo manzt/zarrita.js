@@ -8,12 +8,14 @@ function fakeStore() {
     get: vi.fn((_key: AbsolutePath) =>
       Promise.resolve<Uint8Array | undefined>(new Uint8Array([1, 2, 3])),
     ),
-    getRange: vi.fn((_key: AbsolutePath, range: RangeQuery): Promise<Uint8Array | undefined> => {
-      if ("suffixLength" in range) {
-        return Promise.resolve(new Uint8Array(range.suffixLength));
-      }
-      return Promise.resolve(new Uint8Array(range.length));
-    }),
+    getRange: vi.fn(
+      (_key: AbsolutePath, range: RangeQuery): Promise<Uint8Array | undefined> => {
+        if ("suffixLength" in range) {
+          return Promise.resolve(new Uint8Array(range.suffixLength));
+        }
+        return Promise.resolve(new Uint8Array(range.length));
+      },
+    ),
   };
 }
 
@@ -135,7 +137,8 @@ describe("withByteCaching", () => {
     it("narrows to gets-only when the policy skips ranges", async () => {
       let inner = fakeStore();
       let cache = new Map<string, Uint8Array | undefined>();
-      let getsOnly: CacheKeyFor = (path, range) => (range === undefined ? path : undefined);
+      let getsOnly: CacheKeyFor = (path, range) =>
+        range === undefined ? path : undefined;
       let store = withByteCaching(inner, { cache, keyFor: getsOnly });
 
       await store.getRange("/a", { offset: 0, length: 10 });

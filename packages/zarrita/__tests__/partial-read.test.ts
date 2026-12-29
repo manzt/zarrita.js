@@ -38,7 +38,9 @@ class RangeStore {
   }
 }
 
-const BYTES: zarr.CodecMetadata[] = [{ name: "bytes", configuration: { endian: "little" } }];
+const BYTES: zarr.CodecMetadata[] = [
+  { name: "bytes", configuration: { endian: "little" } },
+];
 
 async function int16Array(
   store: RangeStore | Map<string, Uint8Array>,
@@ -81,21 +83,29 @@ describe("partial reads of uncompressed chunks", () => {
     ["one element", [7, 50, 3], 7 * 1000 + 50 * 10 + 3, 1],
     ["rows of one frame", [7, zarr.slice(20, 25), 3], 7 * 1000 + 20 * 10, 5 * 10],
     ["part of one row", [7, 50, zarr.slice(2, 6)], 7 * 1000 + 50 * 10 + 2, 4],
-    ["part of a frame, through a length-1 slice", [zarr.slice(7, 8), 50, null], 7500, 10],
+    [
+      "part of a frame, through a length-1 slice",
+      [zarr.slice(7, 8), 50, null],
+      7500,
+      10,
+    ],
     ["whole frames", [zarr.slice(7, 9), 50, 3], 7 * 1000, 2 * 1000],
-  ])("narrows the range along the inner axes: %s", async (_, selection, start, length) => {
-    let store = new RangeStore();
-    let arr = await int16Array(store, [1000, 100, 10], [1000, 100, 10]);
-    let whole = await int16Array(new Map(), [1000, 100, 10], [1000, 100, 10]);
-    expect(await zarr.get(arr, selection)).toEqual(await zarr.get(whole, selection));
-    expect(store.reads).toEqual([
-      {
-        key: "/a/c/0/0/0",
-        range: { offset: start * 2, length: length * 2 },
-        bytes: length * 2,
-      },
-    ]);
-  });
+  ])(
+    "narrows the range along the inner axes: %s",
+    async (_, selection, start, length) => {
+      let store = new RangeStore();
+      let arr = await int16Array(store, [1000, 100, 10], [1000, 100, 10]);
+      let whole = await int16Array(new Map(), [1000, 100, 10], [1000, 100, 10]);
+      expect(await zarr.get(arr, selection)).toEqual(await zarr.get(whole, selection));
+      expect(store.reads).toEqual([
+        {
+          key: "/a/c/0/0/0",
+          range: { offset: start * 2, length: length * 2 },
+          bytes: length * 2,
+        },
+      ]);
+    },
+  );
 
   it("reads from the first to the last row of a stepped slice", async () => {
     let store = new RangeStore();
@@ -117,7 +127,11 @@ describe("partial reads of uncompressed chunks", () => {
     let store = new RangeStore();
     let arr = await int16Array(store, [400_000, 10], [100_000, 10]);
     await zarr.get(arr, [zarr.slice(99_990, 100_010), 2]);
-    expect(store.reads.map((r) => [r.key, r.bytes]).sort()).toEqual([
+    expect(
+      store.reads
+        .map((r) => [r.key, r.bytes])
+        .sort(([a], [b]) => String(a).localeCompare(String(b))),
+    ).toEqual([
       ["/a/c/0/0", 200],
       ["/a/c/1/0", 200],
     ]);
@@ -134,7 +148,9 @@ describe("partial reads of uncompressed chunks", () => {
     let data = new Int16Array(1_000_000).map((_, i) => i);
     store.set("/a/c/0/0", new Uint8Array(gzipSync(new Uint8Array(data.buffer))));
     let result = await zarr.get(arr, [zarr.slice(10, 20), 0]);
-    expect(Array.from(result.data)).toEqual(Array.from({ length: 10 }, (_, i) => (10 + i) * 10));
+    expect(Array.from(result.data)).toEqual(
+      Array.from({ length: 10 }, (_, i) => (10 + i) * 10),
+    );
     expect(store.reads).toHaveLength(1);
     expect(store.reads[0].range).toBeUndefined();
   });
@@ -149,7 +165,7 @@ describe("partial reads of uncompressed chunks", () => {
       fillValue: 7,
     });
     let result = await zarr.get(arr, [zarr.slice(10, 20), null]);
-    expect(Array.from(result.data)).toEqual(new Array(40).fill(7));
+    expect(Array.from(result.data)).toEqual(Array.from({ length: 40 }, () => 7));
   });
 
   it("returns the same values as whole-chunk reads", async () => {
@@ -165,7 +181,9 @@ describe("partial reads of uncompressed chunks", () => {
       [zarr.slice(null), zarr.slice(2, 3), null],
     ];
     for (let selection of selections) {
-      expect(await zarr.get(partial, selection)).toEqual(await zarr.get(whole, selection));
+      expect(await zarr.get(partial, selection)).toEqual(
+        await zarr.get(whole, selection),
+      );
     }
   });
 
@@ -190,7 +208,10 @@ describe("partial reads of uncompressed chunks", () => {
     ];
     for (let [start, stop] of selections) {
       let result = await zarr.get(arr, [zarr.slice(start, stop), 0]);
-      expect(Array.from(result.data)).toEqual([(start * 4) % 30000, (start * 4 + 4) % 30000]);
+      expect(Array.from(result.data)).toEqual([
+        (start * 4) % 30000,
+        (start * 4 + 4) % 30000,
+      ]);
     }
   });
 
@@ -308,7 +329,11 @@ describe("partial reads of uncompressed chunks", () => {
       codecs: [
         {
           name: "sharding_indexed",
-          configuration: { chunk_shape: [200_000, 4], codecs: BYTES, index_codecs: BYTES },
+          configuration: {
+            chunk_shape: [200_000, 4],
+            codecs: BYTES,
+            index_codecs: BYTES,
+          },
         },
       ],
     });
@@ -339,7 +364,13 @@ describe("partial reads of uncompressed chunks", () => {
       async decodePartial(getter: zarr.ByteGetter, selection: zarr.Projection[]) {
         selections.push(selection);
         let bytes = await getter.getRange?.({ offset: 1, length: 1 });
-        return bytes && { data: new Int16Array(3).fill(bytes[0]), shape: [3, 1], stride: [1, 1] };
+        return (
+          bytes && {
+            data: new Int16Array(3).fill(bytes[0]),
+            shape: [3, 1],
+            stride: [1, 1],
+          }
+        );
       }
     }
     zarr.registry.set("test.constant", async () => Constant);
@@ -353,7 +384,11 @@ describe("partial reads of uncompressed chunks", () => {
       });
       store.set("/a/c/0/0", new Uint8Array([1, 42, 3]));
       let result = await zarr.get(arr, [zarr.slice(2, 8, 2), 1]);
-      expect(result).toEqual({ data: new Int16Array([42, 42, 42]), shape: [3], stride: [1] });
+      expect(result).toEqual({
+        data: new Int16Array([42, 42, 42]),
+        shape: [3],
+        stride: [1],
+      });
       expect(selections).toEqual([
         [
           { from: [2, 8, 2], to: [0, 3, 1] },
@@ -440,7 +475,12 @@ describe("partial reads of uncompressed chunks", () => {
 
   describe("v2 arrays", () => {
     /** A [200_000, 4] v2 array with one uncompressed chunk holding `bytes`. */
-    async function v2Array(store: RangeStore, dtype: string, order: "C" | "F", bytes: Uint8Array) {
+    async function v2Array(
+      store: RangeStore,
+      dtype: string,
+      order: "C" | "F",
+      bytes: Uint8Array,
+    ) {
       let meta = {
         zarr_format: 2,
         shape: [200_000, 4],
@@ -496,9 +536,9 @@ describe("partial reads of uncompressed chunks", () => {
 
     it("reads only the needed rows of a fixed-length string array", async () => {
       let store = new RangeStore();
-      let text = Array.from({ length: 800_000 }, (_, i) => String(i % 1000).padStart(3, "0")).join(
-        "",
-      );
+      let text = Array.from({ length: 800_000 }, (_, i) =>
+        String(i % 1000).padStart(3, "0"),
+      ).join("");
       let arr = await v2Array(store, "|S3", "C", new TextEncoder().encode(text));
       let result = await zarr.get(arr, [zarr.slice(10, 12), 0]);
       expect(Array.from(result.data as Iterable<string>)).toEqual(["040", "044"]);

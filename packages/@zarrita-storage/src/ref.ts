@@ -188,7 +188,11 @@ class ReferenceStore implements AsyncReadable {
         }
 
         const newRequest = new Request(String(resolved), request);
-        const range = composeRange(request.headers.get("Range"), offset ?? 0, length ?? 0);
+        const range = composeRange(
+          request.headers.get("Range"),
+          offset ?? 0,
+          length ?? 0,
+        );
         newRequest.headers.set("Range", range);
         return fetchFn(newRequest);
       },
@@ -214,7 +218,10 @@ class ReferenceStore implements AsyncReadable {
    */
   static resolveUri = resolveUri;
 
-  static fromSpec(spec: Record<string, unknown>, opts?: ReferenceStoreOptions): ReferenceStore;
+  static fromSpec(
+    spec: Record<string, unknown>,
+    opts?: ReferenceStoreOptions,
+  ): ReferenceStore;
   static fromSpec(
     spec: Promise<Record<string, unknown>>,
     opts?: ReferenceStoreOptions,

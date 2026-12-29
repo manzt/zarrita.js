@@ -137,7 +137,9 @@ export function select<D extends DataType, Store extends Readable>(
 ): (Slice | number | null)[] {
   let names = arr.dimensionNames;
   if (!names) {
-    throw new InvalidSelectionError("Array does not have dimension_names in its metadata.");
+    throw new InvalidSelectionError(
+      "Array does not have dimension_names in its metadata.",
+    );
   }
   for (let key of Object.keys(selection)) {
     if (!names.includes(key)) {

@@ -2,7 +2,11 @@ import type { Readable } from "@zarrita/storage";
 
 import { type Array, getContext } from "../hierarchy.js";
 import type { Chunk, DataType, Scalar, TypedArray } from "../metadata.js";
-import { assertSharedArrayBufferAvailable, createBuffer, resolveSignal } from "../util.js";
+import {
+  assertSharedArrayBufferAvailable,
+  createBuffer,
+  resolveSignal,
+} from "../util.js";
 import { BasicIndexer, type IndexerProjection } from "./indexer.js";
 import type {
   GetOptions,
@@ -33,7 +37,9 @@ export async function get<
     setScalar: SetScalar<D, Arr>;
     setFromChunk: SetFromChunk<D, Arr>;
   },
-): Promise<null extends Sel[number] ? Arr : Slice extends Sel[number] ? Arr : Scalar<D>> {
+): Promise<
+  null extends Sel[number] ? Arr : Slice extends Sel[number] ? Arr : Scalar<D>
+> {
   if (opts.useSharedArrayBuffer) {
     assertSharedArrayBufferAvailable();
   }
@@ -81,7 +87,9 @@ export async function get<
   );
 
   // The codecs may be able to read only the selected part of each chunk.
-  let decodePartial = context.wholeChunksOnly ? undefined : await context.codec.getPartialDecoder();
+  let decodePartial = context.wholeChunksOnly
+    ? undefined
+    : await context.codec.getPartialDecoder();
 
   let queue = opts.createQueue?.() ?? createQueue();
   for (const { chunkCoords, mapping } of indexer) {

@@ -1,6 +1,11 @@
 import type { ByteGetter } from "../codecs.js";
 import type { Projection } from "../indexing/types.js";
-import type { Chunk, CodecMetadata, DataType, TypedArrayConstructor } from "../metadata.js";
+import type {
+  Chunk,
+  CodecMetadata,
+  DataType,
+  TypedArrayConstructor,
+} from "../metadata.js";
 import { byteswapInplace, getCtr, getStrides } from "../util.js";
 
 const LITTLE_ENDIAN_OS = systemIsLittleEndian();
@@ -17,7 +22,9 @@ function systemIsLittleEndian(): boolean {
   return !(b[0] === 0x12);
 }
 
-function bytesPerElement<D extends DataType>(TypedArray: TypedArrayConstructor<D>): number {
+function bytesPerElement<D extends DataType>(
+  TypedArray: TypedArrayConstructor<D>,
+): number {
   if ("BYTES_PER_ELEMENT" in TypedArray) {
     return TypedArray.BYTES_PER_ELEMENT as number;
   }
@@ -98,12 +105,19 @@ export class BytesCodec<D extends Exclude<DataType, "v2:object" | "string">> {
    * holds along the next axis, and so on. This reads that run, and returns a
    * strided view of the selected elements in it.
    */
-  async decodePartial(getter: ByteGetter, selection: Projection[]): Promise<Chunk<D> | undefined> {
+  async decodePartial(
+    getter: ByteGetter,
+    selection: Projection[],
+  ): Promise<Chunk<D> | undefined> {
     let axes = selection.map(({ from }, i) => {
       if (from === null) return { first: 0, step: 1, count: this.#shape[i] };
       if (typeof from === "number") return { first: from, step: 1, count: 1 };
       let [start, stop, step] = from;
-      return { first: start, step, count: Math.max(0, Math.ceil((stop - start) / step)) };
+      return {
+        first: start,
+        step,
+        count: Math.max(0, Math.ceil((stop - start) / step)),
+      };
     });
     let shape = axes.map((axis) => axis.count);
     let stride = this.#stride.map((s, i) => s * axes[i].step);
@@ -124,11 +138,16 @@ export class BytesCodec<D extends Exclude<DataType, "v2:object" | "string">> {
     }
 
     let bytes =
-      length < size ? await this.#readElements(getter, start, length, size) : await getter.get();
+      length < size
+        ? await this.#readElements(getter, start, length, size)
+        : await getter.get();
     if (!bytes) return undefined;
 
     let { data } = this.decode(bytes);
-    let origin = axes.reduce((sum, { first }, i) => sum + first * this.#stride[i], -start);
+    let origin = axes.reduce(
+      (sum, { first }, i) => sum + first * this.#stride[i],
+      -start,
+    );
     if (origin > 0) {
       data = new this.#TypedArray(
         data.buffer,

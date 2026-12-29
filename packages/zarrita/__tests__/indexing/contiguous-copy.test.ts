@@ -16,7 +16,9 @@ describe("contiguous copy", () => {
     const arr = await filled([4, 3, 2], [2, 3, 2]);
     const res = await zarr.get(arr, [zarr.slice(1, 3), null, null]);
     expect(res.shape).toStrictEqual([2, 3, 2]);
-    expect(res.data).toStrictEqual(new Int32Array([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]));
+    expect(res.data).toStrictEqual(
+      new Int32Array([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]),
+    );
   });
 
   it("is not contiguous when an inner dimension is split across chunks", async () => {
@@ -89,8 +91,8 @@ describe("contiguous copy, writing", () => {
     const res = await zarr.get(arr, null);
     expect(res.data).toStrictEqual(
       new Int32Array([
-        0, 1, 2, 3, 4, 5, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 18, 19, 20,
-        21, 22, 23,
+        0, 1, 2, 3, 4, 5, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111,
+        18, 19, 20, 21, 22, 23,
       ]),
     );
   });
@@ -109,7 +111,9 @@ describe("contiguous copy, writing", () => {
     await zarr.set(arr, [zarr.slice(1, 3), null], chunk([2, 4], 100));
     const res = await zarr.get(arr, null);
     expect(res.data).toStrictEqual(
-      new Int32Array([0, 1, 2, 3, 100, 101, 102, 103, 104, 105, 106, 107, 12, 13, 14, 15]),
+      new Int32Array([
+        0, 1, 2, 3, 100, 101, 102, 103, 104, 105, 106, 107, 12, 13, 14, 15,
+      ]),
     );
   });
 
@@ -124,6 +128,8 @@ describe("contiguous copy, writing", () => {
     const arr = await filled([4, 3], [2, 3]);
     await zarr.set(arr, [1, null], chunk([3], 100));
     const res = await zarr.get(arr, null);
-    expect(res.data).toStrictEqual(new Int32Array([0, 1, 2, 100, 101, 102, 6, 7, 8, 9, 10, 11]));
+    expect(res.data).toStrictEqual(
+      new Int32Array([0, 1, 2, 100, 101, 102, 6, 7, 8, 9, 10, 11]),
+    );
   });
 });

@@ -88,7 +88,9 @@ describe("open (v2 vs v3 priority)", () => {
   it("ignores failed opens when choosing the next version", async () => {
     let loc = store_root();
     await open.v2(loc.resolve("v2"));
-    await expect(open.v3(loc.resolve("v3"), { kind: "array" })).rejects.toThrow(NotFoundError);
+    await expect(open.v3(loc.resolve("v3"), { kind: "array" })).rejects.toThrow(
+      NotFoundError,
+    );
     let get = vi.spyOn(loc.store, "get");
     await open(loc.resolve("v2/foo"), { attrs: false });
     expect(get.mock.calls.map(([key]) => key)).toEqual(["/v2/foo/.zarray"]);
@@ -115,7 +117,10 @@ describe("open (v2 vs v3 priority)", () => {
 
   it("reports invalid v3 metadata unless v2 is usable", async () => {
     let loc = store_root();
-    loc.store.set("/zarr.json", jsonEncodeObject({ ...v3Array, data_type: "complex64" }));
+    loc.store.set(
+      "/zarr.json",
+      jsonEncodeObject({ ...v3Array, data_type: "complex64" }),
+    );
     let err = await open(loc).catch((e) => e);
     expect(err).toBeInstanceOf(InvalidMetadataError);
     expect(err.message).toBe("Unknown or unsupported dataType: complex64");
@@ -128,7 +133,9 @@ describe("open (v2 vs v3 priority)", () => {
 });
 
 describe("v2", () => {
-  let store = root(new FileSystemStore(path.resolve(__dirname, "../../../fixtures/v2/data.zarr")));
+  let store = root(
+    new FileSystemStore(path.resolve(__dirname, "../../../fixtures/v2/data.zarr")),
+  );
 
   describe("loads .zattrs", () => {
     it.each([
@@ -552,7 +559,9 @@ describe("v2", () => {
     // int16 on disk but exposed to the user as float32. Original values
     // [1000.0, 1000.1, 1000.2, 1000.3] encode to int16 [0, 1, 2, 3] and
     // decode back.
-    let arr = await open.v2(store.resolve("/1d.contiguous.fixedscaleoffset.f4"), { kind: "array" });
+    let arr = await open.v2(store.resolve("/1d.contiguous.fixedscaleoffset.f4"), {
+      kind: "array",
+    });
     assert(arr.is("float32"));
     let chunk = await arr.getChunk([0]);
     expect(chunk.shape).toStrictEqual([4]);
@@ -625,7 +634,9 @@ describe("fillValue with IEEE 754 special values", () => {
 });
 
 describe("v3", async () => {
-  let store = root(new FileSystemStore(path.resolve(__dirname, "../../../fixtures/v3/data.zarr")));
+  let store = root(
+    new FileSystemStore(path.resolve(__dirname, "../../../fixtures/v3/data.zarr")),
+  );
 
   let zip_buffer = await fs.readFile(
     path.resolve(__dirname, "../../../fixtures/v3/data.zipped_from_within.zarr.zip"),
@@ -653,17 +664,18 @@ describe("v3", async () => {
   });
 
   describe("1d.contiguous.i2", async () => {
-    it.each(["1d.contiguous.gzip.i2", "1d.contiguous.blosc.i2", "1d.contiguous.raw.i2"])(
-      "%s",
-      async (path) => {
-        let arr = await open.v3(store.resolve(path), { kind: "array" });
-        expect(await arr.getChunk([0])).toStrictEqual({
-          data: new Int16Array([1, 2, 3, 4]),
-          shape: [4],
-          stride: [1],
-        });
-      },
-    );
+    it.each([
+      "1d.contiguous.gzip.i2",
+      "1d.contiguous.blosc.i2",
+      "1d.contiguous.raw.i2",
+    ])("%s", async (path) => {
+      let arr = await open.v3(store.resolve(path), { kind: "array" });
+      expect(await arr.getChunk([0])).toStrictEqual({
+        data: new Int16Array([1, 2, 3, 4]),
+        shape: [4],
+        stride: [1],
+      });
+    });
   });
 
   it("1d.contiguous.i4", async () => {
@@ -1114,9 +1126,12 @@ describe("v3", async () => {
         return base.getRange(key, range);
       },
     };
-    let arr = await open.v3(root(spy_store).resolve("1d.chunked.compressed.sharded.start.i2"), {
-      kind: "array",
-    });
+    let arr = await open.v3(
+      root(spy_store).resolve("1d.chunked.compressed.sharded.start.i2"),
+      {
+        kind: "array",
+      },
+    );
     expect(await arr.getChunk([0])).toStrictEqual({
       data: new Int16Array([1]),
       shape: [1],
@@ -1378,13 +1393,18 @@ describe("v3", async () => {
   });
 
   it("deduplicates concurrent shard index fetches", async () => {
-    let fs_store = new FileSystemStore(path.resolve(__dirname, "../../../fixtures/v3/data.zarr"));
+    let fs_store = new FileSystemStore(
+      path.resolve(__dirname, "../../../fixtures/v3/data.zarr"),
+    );
     let spy = vi.spyOn(fs_store, "getRange");
     // 2d.chunked.compressed.sharded.i2: shape [4,4], shard [2,2], inner [1,1]
     // chunks [0,0],[0,1],[1,0],[1,1] are all in shard c/0/0
-    let arr = await open.v3(root(fs_store).resolve("2d.chunked.compressed.sharded.i2"), {
-      kind: "array",
-    });
+    let arr = await open.v3(
+      root(fs_store).resolve("2d.chunked.compressed.sharded.i2"),
+      {
+        kind: "array",
+      },
+    );
     spy.mockClear();
     // Read 4 chunks from the same shard concurrently
     let results = await Promise.all([
@@ -1398,13 +1418,17 @@ describe("v3", async () => {
     expect(results[2].data).toStrictEqual(new Int16Array([5]));
     expect(results[3].data).toStrictEqual(new Int16Array([6]));
     // Count suffix range requests (shard index fetches)
-    let suffix_calls = spy.mock.calls.filter((call) => call[1] && "suffixLength" in call[1]);
+    let suffix_calls = spy.mock.calls.filter(
+      (call) => call[1] && "suffixLength" in call[1],
+    );
     expect(suffix_calls).toHaveLength(1);
     spy.mockRestore();
   });
 
   it("evicts cached shard index on fetch failure and retries", async () => {
-    let fs_store = new FileSystemStore(path.resolve(__dirname, "../../../fixtures/v3/data.zarr"));
+    let fs_store = new FileSystemStore(
+      path.resolve(__dirname, "../../../fixtures/v3/data.zarr"),
+    );
     if (!fs_store.getRange) throw new Error("FileSystemStore must support getRange");
     let original = fs_store.getRange.bind(fs_store);
     let call_count = 0;
@@ -1416,9 +1440,12 @@ describe("v3", async () => {
       }
       return original(key, range);
     });
-    let arr = await open.v3(root(fs_store).resolve("2d.chunked.compressed.sharded.i2"), {
-      kind: "array",
-    });
+    let arr = await open.v3(
+      root(fs_store).resolve("2d.chunked.compressed.sharded.i2"),
+      {
+        kind: "array",
+      },
+    );
     call_count = 0;
     // First read should fail
     await expect(arr.getChunk([0, 0])).rejects.toThrow("transient network error");
@@ -1447,9 +1474,12 @@ describe("v3", async () => {
     });
 
     it("reads 1d.chunked.compressed.sharded.i2 from uncompressed zip", async () => {
-      let arr = await open.v3(uncompressed_zip_store.resolve("1d.chunked.compressed.sharded.i2"), {
-        kind: "array",
-      });
+      let arr = await open.v3(
+        uncompressed_zip_store.resolve("1d.chunked.compressed.sharded.i2"),
+        {
+          kind: "array",
+        },
+      );
       expect(await arr.getChunk([0])).toStrictEqual({
         data: new Int16Array([1]),
         shape: [1],
@@ -1463,9 +1493,12 @@ describe("v3", async () => {
     });
 
     it("reads 2d.chunked.compressed.sharded.i2 from uncompressed zip", async () => {
-      let arr = await open.v3(uncompressed_zip_store.resolve("2d.chunked.compressed.sharded.i2"), {
-        kind: "array",
-      });
+      let arr = await open.v3(
+        uncompressed_zip_store.resolve("2d.chunked.compressed.sharded.i2"),
+        {
+          kind: "array",
+        },
+      );
       expect(await arr.getChunk([1, 2])).toStrictEqual({
         data: new Int16Array([7]),
         shape: [1, 1],
@@ -1474,9 +1507,12 @@ describe("v3", async () => {
     });
 
     it("reads 3d.chunked.compressed.sharded.i2 from uncompressed zip", async () => {
-      let arr = await open.v3(uncompressed_zip_store.resolve("3d.chunked.compressed.sharded.i2"), {
-        kind: "array",
-      });
+      let arr = await open.v3(
+        uncompressed_zip_store.resolve("3d.chunked.compressed.sharded.i2"),
+        {
+          kind: "array",
+        },
+      );
       expect(await arr.getChunk([1, 1, 1])).toStrictEqual({
         data: new Int16Array([21]),
         shape: [1, 1, 1],

@@ -19,13 +19,19 @@ export class BoolArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
   constructor(size: number);
   constructor(arr: Iterable<boolean>);
   constructor(buffer: TArrayBuffer, byteOffset?: number, length?: number);
-  constructor(x: number | Iterable<boolean> | TArrayBuffer, byteOffset?: number, length?: number) {
+  constructor(
+    x: number | Iterable<boolean> | TArrayBuffer,
+    byteOffset?: number,
+    length?: number,
+  ) {
     if (typeof x === "number") {
       this.#bytes = new Uint8Array(x) as Uint8Array<TArrayBuffer>;
     } else if (isArrayBufferLike(x)) {
       this.#bytes = new Uint8Array(x, byteOffset, length) as Uint8Array<TArrayBuffer>;
     } else {
-      this.#bytes = new Uint8Array(Array.from(x, (v) => (v ? 1 : 0))) as Uint8Array<TArrayBuffer>;
+      this.#bytes = new Uint8Array(
+        Array.from(x, (v) => (v ? 1 : 0)),
+      ) as Uint8Array<TArrayBuffer>;
     }
   }
 
@@ -80,7 +86,12 @@ export class ByteStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferL
   #encoder: TextEncoder;
 
   constructor(chars: number, size: number);
-  constructor(chars: number, buffer: TArrayBuffer, byteOffset?: number, length?: number);
+  constructor(
+    chars: number,
+    buffer: TArrayBuffer,
+    byteOffset?: number,
+    length?: number,
+  );
   constructor(chars: number, arr: Iterable<string>);
   constructor(
     chars: number,
@@ -125,12 +136,20 @@ export class ByteStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferL
   }
 
   get(idx: number): string {
-    const view = new Uint8Array(this.buffer, this.byteOffset + this.chars * idx, this.chars);
+    const view = new Uint8Array(
+      this.buffer,
+      this.byteOffset + this.chars * idx,
+      this.chars,
+    );
     return new TextDecoder().decode(view).replaceAll("\0", "");
   }
 
   set(idx: number, value: string): void {
-    const view = new Uint8Array(this.buffer, this.byteOffset + this.chars * idx, this.chars);
+    const view = new Uint8Array(
+      this.buffer,
+      this.byteOffset + this.chars * idx,
+      this.chars,
+    );
     view.fill(0); // clear current
     view.set(this.#encoder.encode(value));
   }
@@ -154,12 +173,19 @@ export class ByteStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferL
  *
  * Encoded as UTF-32 code points.
  */
-export class UnicodeStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
+export class UnicodeStringArray<
+  TArrayBuffer extends ArrayBufferLike = ArrayBufferLike,
+> {
   #data: Int32Array<TArrayBuffer>;
   chars: number;
 
   constructor(chars: number, size: number);
-  constructor(chars: number, buffer: TArrayBuffer, byteOffset?: number, length?: number);
+  constructor(
+    chars: number,
+    buffer: TArrayBuffer,
+    byteOffset?: number,
+    length?: number,
+  );
   constructor(chars: number, arr: Iterable<string>);
   constructor(
     chars: number,

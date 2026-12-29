@@ -100,7 +100,11 @@ export function createShardedChunkGetter(
         let suffixLength = Math.min(range.suffixLength, length);
         range = { offset: length - suffixLength, length: suffixLength };
       }
-      return getRange(shardPath, { offset: offset + range.offset, length: range.length }, options);
+      return getRange(
+        shardPath,
+        { offset: offset + range.offset, length: range.length },
+        options,
+      );
     },
   });
 }

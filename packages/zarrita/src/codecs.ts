@@ -13,7 +13,11 @@ import { ShuffleCodec } from "./codecs/shuffle.js";
 import { TransposeCodec } from "./codecs/transpose.js";
 import { VLenUTF8 } from "./codecs/vlen-utf8.js";
 import { ZlibCodec } from "./codecs/zlib.js";
-import { CodecPipelineError, InvalidMetadataError, UnknownCodecError } from "./errors.js";
+import {
+  CodecPipelineError,
+  InvalidMetadataError,
+  UnknownCodecError,
+} from "./errors.js";
 import type { Projection } from "./indexing/types.js";
 import type { Chunk, CodecMetadata, DataType, Scalar } from "./metadata.js";
 
@@ -164,7 +168,11 @@ export function createCodecPipeline<Dtype extends DataType>(
     },
     async computeEncodedSize(decodedSize: number): Promise<number> {
       let codecs = await getCodecs();
-      let size = applyEncodedSize(codecs.arrayToBytes.name, codecs.arrayToBytes.codec, decodedSize);
+      let size = applyEncodedSize(
+        codecs.arrayToBytes.name,
+        codecs.arrayToBytes.codec,
+        decodedSize,
+      );
       for (const { name, codec } of codecs.bytesToBytes) {
         size = applyEncodedSize(name, codec, size);
       }
@@ -195,7 +203,8 @@ export function createCodecPipeline<Dtype extends DataType>(
           return await codec.decodePartial?.(
             {
               get: () => read(() => getter.get()),
-              getRange: getter.getRange && ((range) => read(() => getter.getRange!(range))),
+              getRange:
+                getter.getRange && ((range) => read(() => getter.getRange!(range))),
             },
             selection,
           );

@@ -155,7 +155,8 @@ function makeIntRangeCheck(
     case "clamp":
       return (v) => (v < lo ? lo : v > hi ? hi : v);
     case "wrap":
-      return (v) => (v >= lo && v <= hi ? v : ((((v - lo) % range) + range) % range) + lo);
+      return (v) =>
+        v >= lo && v <= hi ? v : ((((v - lo) % range) + range) % range) + lo;
     default:
       return (v) => {
         if (v >= lo && v <= hi) return v;
@@ -177,7 +178,8 @@ function makeBigintRangeCheck(
     case "clamp":
       return (v) => (v < lo ? lo : v > hi ? hi : v);
     case "wrap":
-      return (v) => (v >= lo && v <= hi ? v : ((((v - lo) % range) + range) % range) + lo);
+      return (v) =>
+        v >= lo && v <= hi ? v : ((((v - lo) % range) + range) % range) + lo;
     default:
       return (v) => {
         if (v >= lo && v <= hi) return v;

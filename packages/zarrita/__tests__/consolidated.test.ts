@@ -16,7 +16,9 @@ let __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 describe("withConsolidatedMetadata", () => {
   it("uses the same format preference as open unless overridden", async () => {
-    let store = new FileSystemStore(path.join(__dirname, "../../../fixtures/v2/data.zarr"));
+    let store = new FileSystemStore(
+      path.join(__dirname, "../../../fixtures/v2/data.zarr"),
+    );
     await open.v2(store);
     let get = vi.spyOn(store, "get");
     await withConsolidatedMetadata(store);
@@ -117,7 +119,8 @@ describe("withConsolidatedMetadata", () => {
 
   it("throws if consolidated metadata is missing", async () => {
     let root = path.join(__dirname, "../../../fixtures/v2/data.zarr/3d.contiguous.i2");
-    let try_open = () => withConsolidatedMetadata(new FileSystemStore(root), { format: "v2" });
+    let try_open = () =>
+      withConsolidatedMetadata(new FileSystemStore(root), { format: "v2" });
     await expect(try_open).rejects.toThrowError(NotFoundError);
     await expect(try_open).rejects.toThrowErrorMatchingInlineSnapshot(
       "[NotFoundError: Not found: v2 consolidated metadata]",
@@ -180,7 +183,8 @@ describe("withConsolidatedMetadata (v3)", () => {
 
   it("throws if v3 consolidated metadata is missing", async () => {
     let root = path.join(__dirname, "../../../fixtures/v2/data.zarr");
-    let try_open = () => withConsolidatedMetadata(new FileSystemStore(root), { format: "v3" });
+    let try_open = () =>
+      withConsolidatedMetadata(new FileSystemStore(root), { format: "v3" });
     await expect(try_open).rejects.toThrowError(NotFoundError);
   });
 

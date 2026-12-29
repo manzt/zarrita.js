@@ -35,7 +35,9 @@ export class Location<Store> {
   resolve(path: string): Location<Store> {
     // reuse URL resolution logic built into the browser
     // handles relative paths, absolute paths, etc.
-    let root = new URL(`file://${this.path.endsWith("/") ? this.path : `${this.path}/`}`);
+    let root = new URL(
+      `file://${this.path.endsWith("/") ? this.path : `${this.path}/`}`,
+    );
     return new Location(
       this.store,
       decodeURIComponent(new URL(path, root).pathname) as AbsolutePath,
@@ -89,7 +91,9 @@ function makeStrideGetter(
     // the output keeps the array's native order rather than silently
     // reverting to C-contiguous. See #427.
     let order =
-      globalThis.Array.isArray(nativeOrder) && axes ? projectOrder(nativeOrder, axes) : nativeOrder;
+      globalThis.Array.isArray(nativeOrder) && axes
+        ? projectOrder(nativeOrder, axes)
+        : nativeOrder;
     return getStrides(shape, order);
   };
 }
@@ -153,7 +157,11 @@ function createContext<D extends DataType>(
   };
 }
 
-function createByteGetter(store: Readable, path: AbsolutePath, options?: GetOptions): ByteGetter {
+function createByteGetter(
+  store: Readable,
+  path: AbsolutePath,
+  options?: GetOptions,
+): ByteGetter {
   return {
     get: async () => store.get(path, options),
     getRange:
@@ -166,7 +174,8 @@ function createByteGetter(store: Readable, path: AbsolutePath, options?: GetOpti
               // of a range, which is also how a `ReferenceStore` serves an inline
               // chunk. The chunk can still be read whole. Any other failure is
               // not a reason to download all of it.
-              if (!(err instanceof Error) || err.name !== "RangeIgnoredError") throw err;
+              if (!(err instanceof Error) || err.name !== "RangeIgnoredError")
+                throw err;
               let bytes = await store.get(path, options);
               return "suffixLength" in range
                 ? bytes?.subarray(Math.max(0, bytes.length - range.suffixLength))
