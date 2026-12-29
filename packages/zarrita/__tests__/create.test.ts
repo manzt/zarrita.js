@@ -13,7 +13,7 @@ test("create root group", async () => {
 	let grp = await zarr.create(new Map(), { attributes });
 	expect(grp.path).toBe("/");
 	expect(grp.attrs).toStrictEqual(attributes);
-	expect(grp.store.has("/zarr.json")).true;
+	expect(grp.store.has("/zarr.json")).toBe(true);
 	expect(json_decode(grp.store.get("/zarr.json"))).toMatchInlineSnapshot(`
 		{
 		  "attributes": {

@@ -30,6 +30,7 @@ type CodecEntry = {
 	kind?: "array_to_array" | "array_to_bytes" | "bytes_to_bytes";
 };
 
+// oxlint-disable-next-line typescript/no-redundant-type-constituents -- numcodecs re-exports Codec via an extensionless path under NodeNext.
 type Codec = _Codec & {
 	kind: CodecEntry["kind"];
 	// Array-to-array codecs that change the data type (e.g. cast_value) must
@@ -196,7 +197,8 @@ async function loadCodecs<D extends DataType>(chunkMeta: ChunkMetadata<D>) {
 	// codecs like cast_value may change the type, and subsequent codecs
 	// (especially bytes) need to see the updated type.
 	let currentMeta = { ...chunkMeta };
-	for await (let { Codec, meta } of promises) {
+	for (let pending of promises) {
+		let { Codec, meta } = await pending;
 		let codec = Codec.fromConfig(meta.configuration, currentMeta);
 		switch (codec.kind) {
 			case "array_to_array":

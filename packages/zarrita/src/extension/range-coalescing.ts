@@ -140,13 +140,13 @@ function emitFlush(
  * ```
  */
 export const withRangeCoalescing = defineStoreExtension(
-	(_store, opts: RangeCoalescingOptions = {}) => {
+	(_store, opts?: RangeCoalescingOptions) => {
 		assertRangeCapable(_store);
 		let store = _store;
 		let boundGetRange = store.getRange.bind(store);
 
-		let coalesceSize = opts.coalesceSize ?? DEFAULT_COALESCE_SIZE;
-		let onFlush = opts.onFlush;
+		let coalesceSize = opts?.coalesceSize ?? DEFAULT_COALESCE_SIZE;
+		let onFlush = opts?.onFlush;
 
 		let pending = new Map<AbsolutePath, PendingRequest[]>();
 		let scheduled = false;

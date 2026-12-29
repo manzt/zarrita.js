@@ -1,12 +1,12 @@
 declare module "ndarray" {
-	declare function ndarray<D extends ndarray.Data = ndarray.Data<number>>(
+	function ndarray<D extends ndarray.Data = ndarray.Data<number>>(
 		data: D,
 		shape?: number[],
 		stride?: number[],
 		offset?: number,
 	): ndarray.NdArray<D>;
 
-	declare namespace ndarray {
+	namespace ndarray {
 		interface NdArray<D extends Data = Data<number>> {
 			data: D;
 			shape: number[];

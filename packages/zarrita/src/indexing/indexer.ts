@@ -171,7 +171,7 @@ export function normalizeSelection(
 ): (number | Slice)[] {
 	let normalized: (number | Slice)[] = [];
 	if (selection === null) {
-		normalized = shape.map((_) => slice(null));
+		normalized = shape.map(() => slice(null));
 	} else if (Array.isArray(selection)) {
 		normalized = selection.map((s) => s ?? slice(null));
 	}

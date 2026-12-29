@@ -389,7 +389,7 @@ describe("withRangeCoalescing", () => {
 				{ offset: 0, length: 100 },
 				{ signal: a.signal },
 			);
-			store.getRange("/data/chunk", { offset: 100, length: 100 });
+			void store.getRange("/data/chunk", { offset: 100, length: 100 });
 			await Promise.resolve();
 			a.abort(new Error("a aborted"));
 			await expect(first).rejects.toThrow("a aborted");

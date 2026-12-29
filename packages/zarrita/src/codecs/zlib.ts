@@ -1,14 +1,10 @@
 import { decompress } from "../util.js";
 import { unimplementedEncode } from "./_shared.js";
 
-interface ZlibCodecConfig {
-	level: number;
-}
-
 export class ZlibCodec {
 	kind = "bytes_to_bytes";
 
-	static fromConfig(_: ZlibCodecConfig) {
+	static fromConfig() {
 		return new ZlibCodec();
 	}
 

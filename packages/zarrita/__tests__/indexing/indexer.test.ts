@@ -5,25 +5,18 @@ import {
 	normalizeIntegerSelection,
 	normalizeSelection,
 } from "../../src/indexing/indexer.js";
-import type { Slice } from "../../src/indexing/types.js";
 import { slice } from "../../src/indexing/util.js";
 
 describe("normalizeSelection", () => {
-	// null !== null, so need custom compare
-	let eq = (a: (Slice | number)[], b: (Slice | number)[]) => {
-		expect(a.map((s) => s.toString())).toStrictEqual(
-			b.map((s) => s.toString()),
-		);
-	};
 	test("handles complete selection", () => {
-		eq(normalizeSelection(null, [2, 3, 4]), [
+		expect(normalizeSelection(null, [2, 3, 4])).toStrictEqual([
 			slice(null),
 			slice(null),
 			slice(null),
 		]);
 	});
 	test("handles partial complete selection", () => {
-		eq(normalizeSelection([slice(2), null, 3], [2, 3, 4]), [
+		expect(normalizeSelection([slice(2), null, 3], [2, 3, 4])).toStrictEqual([
 			slice(2),
 			slice(null),
 			3,

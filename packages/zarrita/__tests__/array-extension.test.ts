@@ -84,7 +84,7 @@ describe("defineArrayExtension", () => {
 describe("extendArray", () => {
 	it("no extension returns the array as-is", async () => {
 		let arr = await openFixture("1d.chunked.i2");
-		let result = await zarr.extendArray(arr);
+		let result = zarr.extendArray(arr);
 		expect(result).toBe(arr);
 	});
 
@@ -105,7 +105,7 @@ describe("extendArray", () => {
 			},
 		}));
 		let arr = await openFixture("1d.chunked.i2");
-		let wrapped = await zarr.extendArray(
+		let wrapped = zarr.extendArray(
 			arr,
 			(a) => withA(a),
 			(a) => withB(a),
@@ -158,7 +158,7 @@ describe("zarr.open auto-apply of store arrayExtensions", () => {
 		let storeExtB = zarr.defineStoreExtension(() => ({
 			arrayExtensions: [(a) => withB(a)],
 		}));
-		let store = await zarr.extendStore(
+		let store = zarr.extendStore(
 			new FileSystemStore(fixturesRoot),
 			storeExtA,
 			storeExtB,

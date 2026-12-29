@@ -153,8 +153,7 @@ export class ByteStringArray<
 			this.byteOffset + this.chars * idx,
 			this.chars,
 		);
-		// biome-ignore lint/suspicious/noControlCharactersInRegex: necessary for null byte removal
-		return new TextDecoder().decode(view).replace(/\x00/g, "");
+		return new TextDecoder().decode(view).replaceAll("\0", "");
 	}
 
 	set(idx: number, value: string): void {
@@ -256,8 +255,7 @@ export class UnicodeStringArray<
 		for (let i = 0; i < this.chars; i++) {
 			result += String.fromCodePoint(this.#data[offset + i]);
 		}
-		// biome-ignore lint/suspicious/noControlCharactersInRegex: necessary for null byte removal
-		return result.replace(/\u0000/g, "");
+		return result.replaceAll("\0", "");
 	}
 
 	set(idx: number, value: string): void {

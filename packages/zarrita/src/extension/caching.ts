@@ -89,9 +89,9 @@ const defaultKeyFor: CacheKeyFor = (path, range) => {
  * ```
  */
 export const withByteCaching = defineStoreExtension(
-	(inner, opts: { cache?: ByteCache; keyFor?: CacheKeyFor } = {}) => {
-		let cache = opts.cache ?? new Map<string, Uint8Array | undefined>();
-		let keyFor = opts.keyFor ?? defaultKeyFor;
+	(inner, opts?: { cache?: ByteCache; keyFor?: CacheKeyFor }) => {
+		let cache = opts?.cache ?? new Map<string, Uint8Array | undefined>();
+		let keyFor = opts?.keyFor ?? defaultKeyFor;
 		let innerGetRange = inner.getRange?.bind(inner);
 		return {
 			async get(path, options) {

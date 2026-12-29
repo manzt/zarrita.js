@@ -150,7 +150,7 @@ export function getStrides(
 	);
 
 	let step = 1;
-	let stride = new Array(rank);
+	let stride = Array<number>(rank);
 	for (let i = order.length - 1; i >= 0; i--) {
 		stride[order[i]] = step;
 		step *= shape[order[i]];
@@ -172,7 +172,7 @@ export function createChunkKeyEncoder({
 		const separator = configuration?.separator ?? ".";
 		return (chunkCoords) => chunkCoords.join(separator) || "0";
 	}
-	throw new InvalidMetadataError(`Unknown chunk key encoding: ${name}`);
+	throw new InvalidMetadataError(`Unknown chunk key encoding: ${String(name)}`);
 }
 
 function coerceDtype(

@@ -132,7 +132,7 @@ export class TransposeCodec {
 	constructor(configuration: { order?: Order }, meta: { shape: number[] }) {
 		let value = configuration.order ?? "C";
 		let rank = meta.shape.length;
-		let order = new Array<number>(rank);
+		let order = Array<number>(rank);
 
 		if (value === "C") {
 			for (let i = 0; i < rank; ++i) {
@@ -145,7 +145,7 @@ export class TransposeCodec {
 		} else {
 			order = value;
 			// Each axis appears exactly once.
-			let seen = new Array<boolean>(rank);
+			let seen = Array<boolean>(rank);
 			order.forEach((x) => {
 				assert(!seen[x], `Invalid permutation: ${JSON.stringify(value)}`);
 				seen[x] = true;

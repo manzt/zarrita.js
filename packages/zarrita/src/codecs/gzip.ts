@@ -1,14 +1,10 @@
 import { decompress } from "../util.js";
 import { unimplementedEncode } from "./_shared.js";
 
-interface GzipCodecConfig {
-	level: number;
-}
-
 export class GzipCodec {
 	kind = "bytes_to_bytes";
 
-	static fromConfig(_: GzipCodecConfig) {
+	static fromConfig() {
 		return new GzipCodec();
 	}
 

@@ -191,14 +191,14 @@ export type Listable<Store extends Readable> = Store & {
  * ```
  */
 export const withConsolidatedMetadata = defineStoreExtension(
-	async (store, opts: ConsolidatedMetadataOptions = {}) => {
-		let formats = opts.format ?? versionOrder(store);
+	async (store, opts?: ConsolidatedMetadataOptions) => {
+		let formats = opts?.format ?? versionOrder(store);
 		let lastError: unknown;
 		for (let format of typeof formats === "string" ? [formats] : formats) {
 			try {
 				let knownMeta =
 					format === "v2"
-						? await loadConsolidatedV2(store, opts.metadataKey)
+						? await loadConsolidatedV2(store, opts?.metadataKey)
 						: await loadConsolidatedV3(store);
 				return {
 					async get(
