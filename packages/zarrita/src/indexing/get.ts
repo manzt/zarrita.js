@@ -1,6 +1,6 @@
 import type { Readable } from "@zarrita/storage";
 
-import { type Array, getContext } from "../hierarchy.js";
+import { Array, getContext } from "../hierarchy.js";
 import type { Chunk, DataType, Scalar, TypedArray } from "../metadata.js";
 import {
 	assertSharedArrayBufferAvailable,
@@ -90,8 +90,8 @@ export async function get<
 
 	let queue = opts.createQueue?.() ?? createQueue();
 	// Uncompressed chunks can be read in part: only the rows a selection touches.
-	// An array extension that overrides `getChunk` must see every chunk read,
-	// so those arrays read whole chunks through it.
+	// An extension or subclass that overrides `getChunk` must see every chunk
+	// read, so those arrays read whole chunks through it.
 	let getChunkRows =
 		opts.useSharedArrayBuffer || overridesGetChunk(arr)
 			? undefined
@@ -133,11 +133,14 @@ export async function get<
 }
 
 /**
- * Whether `getChunk` was replaced on this array, as an array extension does.
- * `Array` defines `getChunk` on its prototype, so an own property is an override.
+ * Whether `getChunk` was replaced on this array: by an array extension, which
+ * reports it as an own property, or by a subclass of `Array`.
  */
-function overridesGetChunk(arr: object): boolean {
-	return Object.getOwnPropertyDescriptor(arr, "getChunk") !== undefined;
+function overridesGetChunk(arr: Array<DataType, Readable>): boolean {
+	return (
+		Object.getOwnPropertyDescriptor(arr, "getChunk") !== undefined ||
+		Object.getPrototypeOf(arr).getChunk !== Array.prototype.getChunk
+	);
 }
 
 /**

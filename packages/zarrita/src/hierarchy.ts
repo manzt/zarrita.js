@@ -165,12 +165,18 @@ function createContext<D extends DataType>(
 }
 
 /**
+ * Chunks smaller than this are always read whole. They are quick to fetch, and
+ * a store that caches them can then serve every later read from one request.
+ */
+const MIN_PARTIAL_READ_CHUNK_BYTES = 1024 * 1024;
+
+/**
  * For an uncompressed array whose store supports range requests, return a
  * function that reads rows `[first, stop)` of a chunk along its first axis
  * without fetching the rest of the chunk. An uncompressed chunk is stored in
  * C order, so those rows are one contiguous run of bytes. Returns undefined
  * when the array has any codec besides `bytes`, the data type has no fixed
- * size, or the store cannot serve ranges.
+ * size, the chunks are small, or the store cannot serve ranges.
  *
  * An array with no codecs is also uncompressed: that is how a little-endian
  * v2 array with no compressor or filters is represented.
@@ -196,6 +202,7 @@ function createChunkRowReader<D extends DataType>(
 	let rowShape = chunkShape.slice(1);
 	let rowBytes = itemSize * rowShape.reduce((a, b) => a * b, 1);
 	let chunkBytes = chunkShape[0] * rowBytes;
+	if (chunkBytes < MIN_PARTIAL_READ_CHUNK_BYTES) return undefined;
 	return async (chunkCoords, first, stop, options) => {
 		let chunkPath = location.resolve(shared.encodeChunkKey(chunkCoords)).path;
 		let offset = first * rowBytes;
