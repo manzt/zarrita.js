@@ -136,7 +136,10 @@ describe("create array defaults to valid v3 metadata", () => {
     expect(meta.codecs.map((c: { name: string }) => c.name)).toEqual([codec]);
     expect(a.fillValue).toBe(fillValue);
     let chunk = await a.getChunk([0]);
-    expect(Array.from(chunk.data as ArrayLike<unknown>)).toEqual([fillValue, fillValue]);
+    expect(Array.from(chunk.data as ArrayLike<unknown>)).toEqual([
+      fillValue,
+      fillValue,
+    ]);
   });
 
   test("keeps codecs that are passed", async () => {

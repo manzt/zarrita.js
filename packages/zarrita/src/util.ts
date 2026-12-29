@@ -70,7 +70,8 @@ export function jsonDecodeObject(bytes: Uint8Array) {
 
 // A JSON string, or a number with its digits. Strings are matched so that
 // digits inside them are skipped.
-const JSON_STRING_OR_NUMBER = /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+const JSON_STRING_OR_NUMBER =
+  /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
 const ENCODED_BIGINT = new RegExp(`^${BIGINT_PLACEHOLDER}(-?\\d+)$`);
 
 /**
@@ -94,13 +95,17 @@ export function jsonDecodeMetadata(bytes: Uint8Array) {
   return hasBigint ? restoreIntegers(JSON.parse(marked), "number") : doc;
 }
 
-function restoreIntegers(value: unknown, as: "number" | "bigint" | "attribute"): unknown {
+function restoreIntegers(
+  value: unknown,
+  as: "number" | "bigint" | "attribute",
+): unknown {
   if (typeof value === "string") {
     let digits = value.match(ENCODED_BIGINT)?.[1];
     if (digits === undefined) return value;
     return as === "bigint" ? BigInt(digits) : Number(digits);
   }
-  if (globalThis.Array.isArray(value)) return value.map((item) => restoreIntegers(item, as));
+  if (globalThis.Array.isArray(value))
+    return value.map((item) => restoreIntegers(item, as));
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => {
@@ -137,7 +142,10 @@ export function getCtr<D extends DataType>(dataType: D): TypedArrayConstructor<D
   if (match) {
     let [, kind, chars] = match;
     // @ts-expect-error
-    return (kind === "U" ? UnicodeStringArray : ByteStringArray).bind(null, Number(chars));
+    return (kind === "U" ? UnicodeStringArray : ByteStringArray).bind(
+      null,
+      Number(chars),
+    );
   }
   // Handle v3 variable-length string type
   if (dataType === "string") {
@@ -233,7 +241,8 @@ function coerceDtype(
       f2: "float16",
       f4: "float32",
       f8: "float64",
-    }[rest] ?? (rest.startsWith("S") || rest.startsWith("U") ? `v2:${rest}` : undefined);
+    }[rest] ??
+    (rest.startsWith("S") || rest.startsWith("U") ? `v2:${rest}` : undefined);
   if (!dataType) {
     throw new InvalidMetadataError(`Unsupported or unknown dtype: ${dtype}`);
   }
@@ -286,7 +295,10 @@ export function v2ToV3ArrayMetadata(
     //   (enc / scale + offset).astype(dtype)
     // where `dtype` is the logical (decoded) data type the user sees and
     // `astype` is the quantized on-disk data type.
-    if (filter.id === "fixedscaleoffset" || filter.id === "numcodecs.fixedscaleoffset") {
+    if (
+      filter.id === "fixedscaleoffset" ||
+      filter.id === "numcodecs.fixedscaleoffset"
+    ) {
       if (!isFixedScaleOffsetConfig(filter)) {
         throw new InvalidMetadataError(
           `Invalid fixedscaleoffset filter: ${JSON.stringify(filter)}`,
@@ -378,7 +390,13 @@ export function v2ToV3GroupMetadata(
   };
 }
 
-export type DataTypeQuery = DataType | "boolean" | "number" | "bigint" | "object" | "string";
+export type DataTypeQuery =
+  | DataType
+  | "boolean"
+  | "number"
+  | "bigint"
+  | "object"
+  | "string";
 
 export type NarrowDataType<
   Dtype extends DataType,
@@ -410,7 +428,8 @@ export function isDataType<Query extends DataTypeQuery>(
   }
   let isBoolean = dtype === "bool";
   if (query === "boolean") return isBoolean;
-  let isString = dtype.startsWith("v2:U") || dtype.startsWith("v2:S") || dtype === "string";
+  let isString =
+    dtype.startsWith("v2:U") || dtype.startsWith("v2:S") || dtype === "string";
   if (query === "string") return isString;
   let isBigint = dtype === "int64" || dtype === "uint64";
   if (query === "bigint") return isBigint;
@@ -536,7 +555,10 @@ export function rethrowUnless<E extends ReadonlyArray<ErrorConstructor>>(
  * @param msg - The optional message to display if the assertion fails.
  * @throws an {@link Error} if `expression` is not truthy.
  */
-export function assert(expression: unknown, msg: string | undefined = ""): asserts expression {
+export function assert(
+  expression: unknown,
+  msg: string | undefined = "",
+): asserts expression {
   if (!expression) {
     throw new Error(msg);
   }

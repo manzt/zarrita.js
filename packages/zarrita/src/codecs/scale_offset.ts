@@ -12,7 +12,11 @@ import { InvalidMetadataError } from "../errors.js";
 import type { Chunk, Scalar } from "../metadata.js";
 import { getCtr } from "../util.js";
 import { unimplementedEncode } from "./_shared.js";
-import { type JsonScalar, type NumericDataType, parseJsonScalar } from "./json-scalar.js";
+import {
+  type JsonScalar,
+  type NumericDataType,
+  parseJsonScalar,
+} from "./json-scalar.js";
 
 export interface ScaleOffsetConfig {
   scale?: JsonScalar;

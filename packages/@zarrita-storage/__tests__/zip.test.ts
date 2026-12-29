@@ -29,7 +29,11 @@ const store_v3_zipped_from_parent_path = path.join(
   "v3",
   "data.zipped_from_parent.zarr.zip",
 );
-const store_v3_uncompressed_path = path.join(fixtures_dir, "v3", "data.uncompressed.zarr.zip");
+const store_v3_uncompressed_path = path.join(
+  fixtures_dir,
+  "v3",
+  "data.uncompressed.zarr.zip",
+);
 
 describe("ZipFileStore", () => {
   afterEach(() => {

@@ -61,7 +61,10 @@ async function createGroup<Store extends Mutable>(
     node_type: "group",
     attributes: options.attributes ?? {},
   } satisfies GroupMetadata;
-  await location.store.set(location.resolve("zarr.json").path, jsonEncodeObject(metadata));
+  await location.store.set(
+    location.resolve("zarr.json").path,
+    jsonEncodeObject(metadata),
+  );
   return new Group(location.store, location.path, metadata);
 }
 
@@ -108,6 +111,9 @@ async function createArray<Store extends Mutable, Dtype extends DataType>(
     dimension_names: options.dimensionNames,
     attributes: options.attributes ?? {},
   } satisfies ArrayMetadata<Dtype>;
-  await location.store.set(location.resolve("zarr.json").path, jsonEncodeObject(metadata));
+  await location.store.set(
+    location.resolve("zarr.json").path,
+    jsonEncodeObject(metadata),
+  );
   return new Array(location.store, location.path, metadata);
 }

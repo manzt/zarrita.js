@@ -32,7 +32,11 @@ function col_major_stride(shape: readonly number[]) {
   return stride;
 }
 
-function to_c<D extends zarr.DataType>({ data, shape, stride }: zarr.Chunk<D>): zarr.Chunk<D> {
+function to_c<D extends zarr.DataType>({
+  data,
+  shape,
+  stride,
+}: zarr.Chunk<D>): zarr.Chunk<D> {
   let size = shape.reduce((a, b) => a * b, 1);
   // @ts-expect-error - We know constructor exists on TypedArray
   let out = ndarray(new data.constructor(size), shape);
@@ -47,7 +51,11 @@ function indices(size: number) {
 
 describe("setter", () => {
   it("setter.setScalar - fill", async () => {
-    let a = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "C"));
+    let a = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "C"),
+    );
 
     let sel = [2, 3, 4].map(indices);
     setter.setScalar(a, sel, 1);
@@ -64,7 +72,11 @@ describe("setter", () => {
   });
 
   it("setter.setScalar - point", async () => {
-    let a = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "C"));
+    let a = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "C"),
+    );
 
     setter.setScalar(a, [0, 0, 0], 1);
     // oxfmt-ignore
@@ -116,7 +128,11 @@ describe("setter", () => {
   });
 
   it("setter.setScalar - mixed", async () => {
-    let a = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "C"));
+    let a = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "C"),
+    );
 
     let sel = [indices(2), sliceIndices(slice(2), 3), 0];
     setter.setScalar(a, sel, 1);
@@ -147,7 +163,11 @@ describe("setter", () => {
   });
 
   it("setter.setScalar - mixed F order", async () => {
-    let f = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "F"));
+    let f = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "F"),
+    );
 
     let sel = [sliceIndices(slice(null), 2), sliceIndices(slice(2), 3), 0];
     setter.setScalar(f, sel, 1);
@@ -183,7 +203,11 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - complete", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "C"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "C"),
+    );
 
     let src = setter.prepare(
       new Float32Array(2 * 2 * 2).fill(1),
@@ -211,7 +235,11 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - from complete to strided", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "C"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "C"),
+    );
 
     let src = setter.prepare(
       new Float32Array(2 * 2 * 2).fill(2),
@@ -239,7 +267,11 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - from strided to complete", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 2 * 2), [2, 2, 2], get_strides([2, 2, 2], "C"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 2 * 2),
+      [2, 2, 2],
+      get_strides([2, 2, 2], "C"),
+    );
 
     let src = setter.prepare(
       // oxfmt-ignore
@@ -267,9 +299,17 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - src squeezed", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "C"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "C"),
+    );
 
-    let src = setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "C"));
+    let src = setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "C"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },
@@ -319,7 +359,11 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - complete F order", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "F"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "F"),
+    );
 
     let src = setter.prepare(
       new Float32Array(2 * 2 * 2).fill(1),
@@ -347,9 +391,17 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - F order", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "F"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "F"),
+    );
 
-    let src = setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "F"));
+    let src = setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "F"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },
@@ -371,9 +423,17 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - dest=F order, src=C order", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "F"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "F"),
+    );
 
-    let src = setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "C"));
+    let src = setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "C"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },
@@ -395,9 +455,17 @@ describe("setter", () => {
   });
 
   it("set_from_chunk - dest=C order, src=F order", async () => {
-    let dest = setter.prepare(new Float32Array(2 * 3 * 4), [2, 3, 4], get_strides([2, 3, 4], "C"));
+    let dest = setter.prepare(
+      new Float32Array(2 * 3 * 4),
+      [2, 3, 4],
+      get_strides([2, 3, 4], "C"),
+    );
 
-    let src = setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "F"));
+    let src = setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "F"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },

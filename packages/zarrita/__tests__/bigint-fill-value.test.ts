@@ -29,7 +29,11 @@ function v2Array(dtype: string, fill: string) {
 async function readFill(store: zarr.Readable, path = "/") {
   let arr = await zarr.open(zarr.root(store).resolve(path), { kind: "array" });
   let { data } = await zarr.get(arr);
-  return { fillValue: arr.fillValue, first: (data as BigUint64Array)[0], attrs: arr.attrs };
+  return {
+    fillValue: arr.fillValue,
+    first: (data as BigUint64Array)[0],
+    attrs: arr.attrs,
+  };
 }
 
 describe("fill values past 2^53", () => {
@@ -40,12 +44,18 @@ describe("fill values past 2^53", () => {
     ["int64", "-1", -1n],
   ])("reads a v3 %s fill value of %s", async (dtype, text, expected) => {
     let store = new Map([["/zarr.json", encode(v3Array(dtype, text))]]);
-    expect(await readFill(store)).toMatchObject({ fillValue: expected, first: expected });
+    expect(await readFill(store)).toMatchObject({
+      fillValue: expected,
+      first: expected,
+    });
   });
 
   it("reads a v2 fill value", async () => {
     let store = new Map([["/.zarray", encode(v2Array("<u8", "18446744073709551615"))]]);
-    expect(await readFill(store)).toMatchObject({ fillValue: MAX_UINT64, first: MAX_UINT64 });
+    expect(await readFill(store)).toMatchObject({
+      fillValue: MAX_UINT64,
+      first: MAX_UINT64,
+    });
   });
 
   it("reads back the fill value that create wrote", async () => {
@@ -79,7 +89,9 @@ describe("fill values past 2^53", () => {
       ["/zarr.json", v3],
       ["/.zmetadata", v2],
     ]) {
-      let store = await zarr.withConsolidatedMetadata(new Map([[key, encode(text)]]) as never);
+      let store = await zarr.withConsolidatedMetadata(
+        new Map([[key, encode(text)]]) as never,
+      );
       expect(await readFill(store, "/a")).toMatchObject({ fillValue: MAX_UINT64 });
     }
   });
@@ -96,7 +108,9 @@ describe("fill values past 2^53", () => {
   });
 
   it("reads a large integer as a number for a float data type", async () => {
-    let store = new Map([["/zarr.json", encode(v3Array("float64", "100000000000000000000"))]]);
+    let store = new Map([
+      ["/zarr.json", encode(v3Array("float64", "100000000000000000000"))],
+    ]);
     expect(await readFill(store)).toMatchObject({ fillValue: 1e20, first: 1e20 });
   });
 });

@@ -20,7 +20,9 @@ async function handleResponse(response: Response): Promise<Uint8Array | undefine
   if (response.status === 200 || response.status === 206) {
     return new Uint8Array(await response.arrayBuffer());
   }
-  throw new Error(`Unexpected response status ${response.status} ${response.statusText}`);
+  throw new Error(
+    `Unexpected response status ${response.status} ${response.statusText}`,
+  );
 }
 
 /**
@@ -30,7 +32,10 @@ async function handleResponse(response: Response): Promise<Uint8Array | undefine
  * exact bytes, from a custom `fetch`. Reading stops just past the requested
  * length, so the first case throws and the second returns the bytes.
  */
-async function readRangeFrom200(response: Response, range: RangeQuery): Promise<Uint8Array> {
+async function readRangeFrom200(
+  response: Response,
+  range: RangeQuery,
+): Promise<Uint8Array> {
   let limit = "suffixLength" in range ? range.suffixLength : range.length;
   let declared = parseContentLength(response.headers.get("Content-Length"));
   if (declared !== undefined && declared > limit) {
@@ -203,7 +208,10 @@ class FetchStore implements AsyncReadable {
     return new Request(url, mergeInit(this.#overrides, init));
   }
 
-  async get(key: AbsolutePath, options: RequestInit = {}): Promise<Uint8Array | undefined> {
+  async get(
+    key: AbsolutePath,
+    options: RequestInit = {},
+  ): Promise<Uint8Array | undefined> {
     let href = resolve(this.url, key).href;
     let request = this.#buildRequest(href, options);
     let response = await this.#fetch(request);
@@ -221,7 +229,10 @@ class FetchStore implements AsyncReadable {
       response = await this.#fetchSuffix(url, range.suffixLength, options);
     } else {
       let request = this.#buildRequest(url, options);
-      request.headers.set("Range", `bytes=${range.offset}-${range.offset + range.length - 1}`);
+      request.headers.set(
+        "Range",
+        `bytes=${range.offset}-${range.offset + range.length - 1}`,
+      );
       response = await this.#fetch(request);
     }
     if (response.status === 200) {
@@ -230,7 +241,11 @@ class FetchStore implements AsyncReadable {
     return handleResponse(response);
   }
 
-  async #fetchSuffix(url: URL, suffixLength: number, options: RequestInit): Promise<Response> {
+  async #fetchSuffix(
+    url: URL,
+    suffixLength: number,
+    options: RequestInit,
+  ): Promise<Response> {
     if (!this.#useSuffixRequest) {
       let headRequest = this.#buildRequest(url, {
         ...options,

@@ -273,7 +273,10 @@ describe("Selection-based return type", () => {
   });
 
   test("slice selection returns Chunk", async () => {
-    let result = await zarr.get(mockArray<zarr.Int32>(), [zarr.slice(null), zarr.slice(null)]);
+    let result = await zarr.get(mockArray<zarr.Int32>(), [
+      zarr.slice(null),
+      zarr.slice(null),
+    ]);
     expectType(result).toMatchInlineSnapshot(`zarr.Chunk<"int32">`);
   });
 

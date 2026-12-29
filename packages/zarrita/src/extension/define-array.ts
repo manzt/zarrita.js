@@ -61,7 +61,10 @@ type FactoryResult = Partial<Pick<Array<DataType, Readable>, ArrayOverrideKeys>>
  * );
  * ```
  */
-export function defineArrayExtension<R extends FactoryResult | Promise<FactoryResult>, Opts = void>(
+export function defineArrayExtension<
+  R extends FactoryResult | Promise<FactoryResult>,
+  Opts = void,
+>(
   factory: (array: Array<DataType, Readable>, opts: Opts) => R,
 ): <A extends Array<DataType, Readable>>(array: A, opts?: Opts) => WrapperResult<R, A>;
 export function defineArrayExtension(

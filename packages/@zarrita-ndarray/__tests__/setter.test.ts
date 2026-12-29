@@ -274,7 +274,11 @@ describe("setter", () => {
       get_strides([2, 3, 4], "C"),
     );
 
-    let src = _internal_setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "C"));
+    let src = _internal_setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "C"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },
@@ -296,7 +300,11 @@ describe("setter", () => {
   });
 
   it("setFromChunk - dest squeezed", async () => {
-    let dest = _internal_setter.prepare(new Float32Array(4), [4], get_strides([4], "C"));
+    let dest = _internal_setter.prepare(
+      new Float32Array(4),
+      [4],
+      get_strides([4], "C"),
+    );
 
     let src = _internal_setter.prepare(
       // oxfmt-ignore
@@ -362,7 +370,11 @@ describe("setter", () => {
       get_strides([2, 3, 4], "F"),
     );
 
-    let src = _internal_setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "F"));
+    let src = _internal_setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "F"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },
@@ -390,7 +402,11 @@ describe("setter", () => {
       get_strides([2, 3, 4], "F"),
     );
 
-    let src = _internal_setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "C"));
+    let src = _internal_setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "C"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },
@@ -418,7 +434,11 @@ describe("setter", () => {
       get_strides([2, 3, 4], "C"),
     );
 
-    let src = _internal_setter.prepare(new Float32Array([2, 0, 0, 2]), [4], get_strides([4], "F"));
+    let src = _internal_setter.prepare(
+      new Float32Array([2, 0, 0, 2]),
+      [4],
+      get_strides([4], "F"),
+    );
 
     let mapping: Projection[] = [
       { to: 0, from: null },

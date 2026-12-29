@@ -45,8 +45,12 @@ describe("isZarritaError", () => {
 
   test("filters by multiple tags", () => {
     const err = new InvalidSelectionError("oob");
-    expect(zarr.isZarritaError(err, "NotFoundError", "InvalidSelectionError")).toBe(true);
-    expect(zarr.isZarritaError(err, "UnknownCodecError", "UnsupportedError")).toBe(false);
+    expect(zarr.isZarritaError(err, "NotFoundError", "InvalidSelectionError")).toBe(
+      true,
+    );
+    expect(zarr.isZarritaError(err, "UnknownCodecError", "UnsupportedError")).toBe(
+      false,
+    );
   });
 
   test("narrows to NotFoundError with typed path + found fields", () => {
@@ -105,7 +109,9 @@ describe("isZarritaError", () => {
     const err: unknown = new InvalidSelectionError("oob");
     if (zarr.isZarritaError(err, "InvalidSelectionError", "UnsupportedError")) {
       expectType<InvalidSelectionError | UnsupportedError>(err);
-      expect(err._tag === "InvalidSelectionError" || err._tag === "UnsupportedError").toBe(true);
+      expect(
+        err._tag === "InvalidSelectionError" || err._tag === "UnsupportedError",
+      ).toBe(true);
     } else {
       throw new Error("expected narrowing to succeed");
     }

@@ -58,7 +58,12 @@ export type BigintDataType = Int64 | Uint64;
 
 export type StringDataType = UnicodeStr | ByteStr | String;
 
-export type DataType = NumberDataType | BigintDataType | StringDataType | ObjectType | Bool;
+export type DataType =
+  | NumberDataType
+  | BigintDataType
+  | StringDataType
+  | ObjectType
+  | Bool;
 
 export type Attributes = Record<string, unknown>;
 
@@ -133,7 +138,9 @@ type MaybeFloat16Array = InstanceType<
 >;
 
 // Conditionally resolves Float16Array type if it exists on globalThis (determined by end-user TS version)
-type MaybeFloat16 = typeof globalThis extends { Float16Array: unknown } ? Float16 : never;
+type MaybeFloat16 = typeof globalThis extends { Float16Array: unknown }
+  ? Float16
+  : never;
 
 // oxfmt-ignore
 export type TypedArray<D extends DataType> = D extends Int8 ? Int8Array

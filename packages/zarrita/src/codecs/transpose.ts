@@ -1,4 +1,10 @@
-import type { Chunk, DataType, Scalar, TypedArray, TypedArrayConstructor } from "../metadata.js";
+import type {
+  Chunk,
+  DataType,
+  Scalar,
+  TypedArray,
+  TypedArrayConstructor,
+} from "../metadata.js";
 import { BoolArray, ByteStringArray, UnicodeStringArray } from "../typedarray.js";
 import { assert, getStrides } from "../util.js";
 
@@ -31,7 +37,10 @@ function proxy<D extends DataType>(arr: TypedArray<D>): TypedArrayProxy<D> {
 
 function emptyLike<D extends DataType>(chunk: Chunk<D>, order: Order): Chunk<D> {
   let data: TypedArray<D>;
-  if (chunk.data instanceof ByteStringArray || chunk.data instanceof UnicodeStringArray) {
+  if (
+    chunk.data instanceof ByteStringArray ||
+    chunk.data instanceof UnicodeStringArray
+  ) {
     // These constructors take the character width before the length.
     data = new (chunk.data.constructor as TypedArrayConstructor<D>)(
       // @ts-expect-error - the two argument form is not on the shared type

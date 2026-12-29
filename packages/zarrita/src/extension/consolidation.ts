@@ -1,4 +1,9 @@
-import type { AbsolutePath, AsyncReadable, GetOptions, Readable } from "@zarrita/storage";
+import type {
+  AbsolutePath,
+  AsyncReadable,
+  GetOptions,
+  Readable,
+} from "@zarrita/storage";
 
 import { InvalidMetadataError, NotFoundError } from "../errors.js";
 import type {
@@ -80,7 +85,12 @@ export interface ConsolidatedMetadataOptions {
   readonly metadataKey?: string;
 }
 
-type Metadata = ArrayMetadataV2 | GroupMetadataV2 | ArrayMetadata | GroupMetadata | Attributes;
+type Metadata =
+  | ArrayMetadataV2
+  | GroupMetadataV2
+  | ArrayMetadata
+  | GroupMetadata
+  | Attributes;
 
 function isMetaKey(key: string): boolean {
   return (
@@ -119,7 +129,9 @@ async function loadConsolidatedV2(
   return knownMeta;
 }
 
-async function loadConsolidatedV3(store: Readable): Promise<Record<AbsolutePath, Metadata>> {
+async function loadConsolidatedV3(
+  store: Readable,
+): Promise<Record<AbsolutePath, Metadata>> {
   let bytes = await store.get("/zarr.json");
   if (!bytes) {
     throw new NotFoundError("v3 consolidated metadata", {
@@ -128,9 +140,12 @@ async function loadConsolidatedV3(store: Readable): Promise<Record<AbsolutePath,
   }
   let rootMeta: unknown = jsonDecodeMetadata(bytes);
   if (!isConsolidatedV3(rootMeta)) {
-    throw new InvalidMetadataError("Root zarr.json does not contain consolidated_metadata", {
-      path: "/zarr.json",
-    });
+    throw new InvalidMetadataError(
+      "Root zarr.json does not contain consolidated_metadata",
+      {
+        path: "/zarr.json",
+      },
+    );
   }
   let knownMeta: Record<AbsolutePath, Metadata> = {};
   knownMeta["/zarr.json"] = {
@@ -186,7 +201,10 @@ export const withConsolidatedMetadata = defineStoreExtension(
             ? await loadConsolidatedV2(store, opts?.metadataKey)
             : await loadConsolidatedV3(store);
         return {
-          async get(key: AbsolutePath, options?: GetOptions): Promise<Uint8Array | undefined> {
+          async get(
+            key: AbsolutePath,
+            options?: GetOptions,
+          ): Promise<Uint8Array | undefined> {
             if (knownMeta[key]) {
               return jsonEncodeObject(knownMeta[key]);
             }

@@ -60,9 +60,12 @@ describe("signal propagation through zarr.get", () => {
   it("propagates signal through a sharded chunk getter (#306)", async () => {
     let fsStore = new FileSystemStore(fixturesRoot);
     let { store, calls } = recordingStore(fsStore);
-    let arr = await zarr.open.v3(zarr.root(store).resolve("1d.chunked.compressed.sharded.i2"), {
-      kind: "array",
-    });
+    let arr = await zarr.open.v3(
+      zarr.root(store).resolve("1d.chunked.compressed.sharded.i2"),
+      {
+        kind: "array",
+      },
+    );
     let ctl = new AbortController();
     await zarr.get(arr, null, { signal: ctl.signal });
     // Chunk data reads receive the caller's signal directly.
@@ -77,7 +80,9 @@ describe("signal propagation through zarr.get", () => {
     });
     let ctl = new AbortController();
     ctl.abort(new Error("aborted"));
-    await expect(zarr.get(arr, null, { opts: { signal: ctl.signal } })).rejects.toThrow(/abort/i);
+    await expect(zarr.get(arr, null, { opts: { signal: ctl.signal } })).rejects.toThrow(
+      /abort/i,
+    );
   });
 
   it("merges `signal` and deprecated `opts.signal` via AbortSignal.any", async () => {
@@ -109,7 +114,9 @@ describe("zarr.set cancels on signal", () => {
     });
     let ctl = new AbortController();
     ctl.abort(new Error("aborted"));
-    await expect(zarr.set(arr, null, 42, { signal: ctl.signal })).rejects.toThrow(/abort/i);
+    await expect(zarr.set(arr, null, 42, { signal: ctl.signal })).rejects.toThrow(
+      /abort/i,
+    );
   });
 });
 
@@ -125,9 +132,12 @@ describe("signal propagation through extendStore pipeline", () => {
       },
     };
     let composed = zarr.extendStore(store, zarr.withRangeCoalescing);
-    let arr = await zarr.open.v3(zarr.root(composed).resolve("1d.chunked.compressed.sharded.i2"), {
-      kind: "array",
-    });
+    let arr = await zarr.open.v3(
+      zarr.root(composed).resolve("1d.chunked.compressed.sharded.i2"),
+      {
+        kind: "array",
+      },
+    );
     let ctl = new AbortController();
     let read = zarr.get(arr, [0], { signal: ctl.signal });
     let innerSignal = await started.promise;

@@ -13,8 +13,13 @@ function makeChunk<T extends ArrayBufferView & { length: number }>(data: T) {
 describe("CastValueCodec", () => {
   describe("float -> int", () => {
     test("float64 -> int32, nearest-even (default)", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "int32" });
-      const chunk = makeChunk(new Float64Array([1.0, 2.5, 3.5, -0.7, -1.5, -2.5, -3.5, 0.5]));
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "int32" },
+      );
+      const chunk = makeChunk(
+        new Float64Array([1.0, 2.5, 3.5, -0.7, -1.5, -2.5, -3.5, 0.5]),
+      );
       const decoded = codec.decode(chunk);
       // nearest-even: ties go to even neighbor
       // 2.5->2, 3.5->4, -1.5->-2, -2.5->-2, -3.5->-4, 0.5->0
@@ -83,19 +88,28 @@ describe("CastValueCodec", () => {
     });
 
     test("float -> int rejects NaN", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "int32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "int32" },
+      );
       const chunk = makeChunk(new Float64Array([NaN]));
       expect(() => codec.decode(chunk)).toThrow();
     });
 
     test("float -> int rejects Infinity", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "int32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "int32" },
+      );
       const chunk = makeChunk(new Float64Array([Infinity]));
       expect(() => codec.decode(chunk)).toThrow();
     });
 
     test("float -> int rejects out-of-range without mode", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "uint8" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "uint8" },
+      );
       const chunk = makeChunk(new Float64Array([300]));
       expect(() => codec.decode(chunk)).toThrow();
     });
@@ -103,7 +117,10 @@ describe("CastValueCodec", () => {
 
   describe("float -> bigint", () => {
     test("float64 -> int64, nearest-even (default)", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "int64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "int64" },
+      );
       const chunk = makeChunk(new Float64Array([1.0, -2.0, 100.0]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new BigInt64Array([1n, -2n, 100n]));
@@ -160,7 +177,10 @@ describe("CastValueCodec", () => {
     });
 
     test("float64 -> int64 rejects NaN", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "int64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "int64" },
+      );
       const chunk = makeChunk(new Float64Array([NaN]));
       expect(() => codec.decode(chunk)).toThrow();
     });
@@ -168,14 +188,20 @@ describe("CastValueCodec", () => {
 
   describe("int -> float", () => {
     test("int32 -> float64", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "float64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int32" },
+        { dataType: "float64" },
+      );
       const chunk = makeChunk(new Int32Array([1, -2, 2147483647]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new Float64Array([1.0, -2.0, 2147483647.0]));
     });
 
     test("uint8 -> float32", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "uint8" }, { dataType: "float32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "uint8" },
+        { dataType: "float32" },
+      );
       const chunk = makeChunk(new Uint8Array([0, 128, 255]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new Float32Array([0, 128, 255]));
@@ -184,7 +210,10 @@ describe("CastValueCodec", () => {
 
   describe("bigint -> float", () => {
     test("int64 -> float64", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int64" }, { dataType: "float64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int64" },
+        { dataType: "float64" },
+      );
       const chunk = makeChunk(new BigInt64Array([1n, -2n, 100n]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new Float64Array([1.0, -2.0, 100.0]));
@@ -193,7 +222,10 @@ describe("CastValueCodec", () => {
 
   describe("int -> int", () => {
     test("int32 -> int16 in range", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "int16" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int32" },
+        { dataType: "int16" },
+      );
       const chunk = makeChunk(new Int32Array([0, 100, -100, 32767, -32768]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new Int16Array([0, 100, -100, 32767, -32768]));
@@ -220,7 +252,10 @@ describe("CastValueCodec", () => {
     });
 
     test("int -> int rejects out-of-range without mode", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "uint8" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int32" },
+        { dataType: "uint8" },
+      );
       const chunk = makeChunk(new Int32Array([256]));
       expect(() => codec.decode(chunk)).toThrow();
     });
@@ -228,7 +263,10 @@ describe("CastValueCodec", () => {
 
   describe("int -> bigint", () => {
     test("int32 -> int64", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "int64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int32" },
+        { dataType: "int64" },
+      );
       const chunk = makeChunk(new Int32Array([1, -2, 2147483647]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new BigInt64Array([1n, -2n, 2147483647n]));
@@ -245,7 +283,10 @@ describe("CastValueCodec", () => {
     });
 
     test("int32 -> uint64 rejects out-of-range without mode", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "uint64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int32" },
+        { dataType: "uint64" },
+      );
       const chunk = makeChunk(new Int32Array([-1]));
       expect(() => codec.decode(chunk)).toThrow();
     });
@@ -253,7 +294,10 @@ describe("CastValueCodec", () => {
 
   describe("bigint -> int", () => {
     test("int64 -> int32 in range", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int64" }, { dataType: "int32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int64" },
+        { dataType: "int32" },
+      );
       const chunk = makeChunk(new BigInt64Array([1n, -2n, 100n]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new Int32Array([1, -2, 100]));
@@ -280,7 +324,10 @@ describe("CastValueCodec", () => {
     });
 
     test("int64 -> int32 rejects out-of-range without mode", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int64" }, { dataType: "int32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int64" },
+        { dataType: "int32" },
+      );
       const chunk = makeChunk(new BigInt64Array([2147483648n]));
       expect(() => codec.decode(chunk)).toThrow();
     });
@@ -288,7 +335,10 @@ describe("CastValueCodec", () => {
 
   describe("bigint -> bigint", () => {
     test("uint64 -> int64 in range", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "uint64" }, { dataType: "int64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "uint64" },
+        { dataType: "int64" },
+      );
       const chunk = makeChunk(new BigUint64Array([0n, 100n]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new BigInt64Array([0n, 100n]));
@@ -316,7 +366,10 @@ describe("CastValueCodec", () => {
     });
 
     test("uint64 -> int64 rejects out-of-range without mode", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "uint64" }, { dataType: "int64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "uint64" },
+        { dataType: "int64" },
+      );
       const chunk = makeChunk(new BigUint64Array([2n ** 63n]));
       expect(() => codec.decode(chunk)).toThrow();
     });
@@ -324,28 +377,40 @@ describe("CastValueCodec", () => {
 
   describe("float -> float", () => {
     test("float64 -> float32", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "float32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "float32" },
+      );
       const chunk = makeChunk(new Float64Array([1.0, -2.5, 0.0]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new Float32Array([1.0, -2.5, 0.0]));
     });
 
     test("float32 -> float64", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float32" }, { dataType: "float64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float32" },
+        { dataType: "float64" },
+      );
       const chunk = makeChunk(new Float32Array([1.0, -2.5]));
       const decoded = codec.decode(chunk);
       expect(decoded.data).toStrictEqual(new Float64Array([1.0, -2.5]));
     });
 
     test("NaN propagates in float -> float", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "float32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "float32" },
+      );
       const chunk = makeChunk(new Float64Array([NaN]));
       const decoded = codec.decode(chunk);
       expect(decoded.data[0]).toBeNaN();
     });
 
     test("Infinity propagates in float -> float", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "float64" }, { dataType: "float32" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "float64" },
+        { dataType: "float32" },
+      );
       const chunk = makeChunk(new Float64Array([Infinity, -Infinity]));
       const decoded = codec.decode(chunk);
       expect(decoded.data[0]).toBe(Infinity);
@@ -364,7 +429,10 @@ describe("CastValueCodec", () => {
 
   describe("general", () => {
     test("shape and stride are preserved", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "float64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int32" },
+        { dataType: "float64" },
+      );
       const chunk = {
         data: new Int32Array([1, 2, 3, 4, 5, 6]),
         shape: [2, 3],
@@ -376,7 +444,10 @@ describe("CastValueCodec", () => {
     });
 
     test("encode always throws", () => {
-      const codec = CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "float64" });
+      const codec = CastValueCodec.fromConfig(
+        { data_type: "int32" },
+        { dataType: "float64" },
+      );
       const chunk = makeChunk(new Int32Array([1]));
       // @ts-expect-error - encode is typed as (_: never) => never
       expect(() => codec.encode(chunk)).toThrow();
@@ -384,13 +455,19 @@ describe("CastValueCodec", () => {
 
     test("throws for unsupported source data type", () => {
       expect(() =>
-        CastValueCodec.fromConfig({ data_type: "int32" }, { dataType: "bool" as never }),
+        CastValueCodec.fromConfig(
+          { data_type: "int32" },
+          { dataType: "bool" as never },
+        ),
       ).toThrow();
     });
 
     test("throws for unsupported target data type", () => {
       expect(() =>
-        CastValueCodec.fromConfig({ data_type: "bool" as never }, { dataType: "int32" }),
+        CastValueCodec.fromConfig(
+          { data_type: "bool" as never },
+          { dataType: "int32" },
+        ),
       ).toThrow();
     });
   });

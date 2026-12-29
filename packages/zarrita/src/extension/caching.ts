@@ -35,7 +35,10 @@ export interface ByteCache {
  * `keyFor` to narrow the policy (e.g. metadata-only, path-filtered,
  * shard-indices-only).
  */
-export type CacheKeyFor = (path: AbsolutePath, range?: RangeQuery) => string | undefined;
+export type CacheKeyFor = (
+  path: AbsolutePath,
+  range?: RangeQuery,
+) => string | undefined;
 
 /** Default policy: cache every request, disambiguating gets from ranges. */
 const defaultKeyFor: CacheKeyFor = (path, range) => {

@@ -58,7 +58,9 @@ function surviving(sel: Axis[], shape: number[]) {
   sel.forEach((axis, d) => {
     if (typeof axis === "number") return;
     axes.push(d);
-    lengths.push(axis === null ? shape[d] : Math.ceil((axis.stop - axis.start) / axis.step));
+    lengths.push(
+      axis === null ? shape[d] : Math.ceil((axis.stop - axis.start) / axis.step),
+    );
   });
   return { axes, lengths };
 }
@@ -99,7 +101,9 @@ function offsets(sel: Axis[], shape: number[]) {
 
 function toSelection(sel: Axis[]) {
   return sel.map((axis) =>
-    axis === null || typeof axis === "number" ? axis : zarr.slice(axis.start, axis.stop, axis.step),
+    axis === null || typeof axis === "number"
+      ? axis
+      : zarr.slice(axis.start, axis.stop, axis.step),
   );
 }
 

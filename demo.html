@@ -53,7 +53,10 @@
         "3d.chunked.mixed.i2.F",
         "3d.contiguous.i2",
       ]) {
-        let arr = await zarr.open.v2(grp.resolve(fixture), { kind: "array", attrs: false });
+        let arr = await zarr.open.v2(grp.resolve(fixture), {
+          kind: "array",
+          attrs: false,
+        });
         let { data, shape, stride } = await zarr.get(arr);
         let pre = document.createElement("pre");
         pre.textContent = `\
