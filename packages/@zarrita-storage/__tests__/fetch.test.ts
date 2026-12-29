@@ -150,6 +150,26 @@ describe("FetchStore", () => {
 		expect(request.cache).toBe("no-cache");
 	});
 
+	it("merges Headers and tuple lists on range requests without mutating defaults", async () => {
+		let headers = new Headers({ "X-Test": "root", "X-Other": "keep" });
+		let store = new FetchStore(href, {
+			overrides: { headers },
+			async fetch(request) {
+				expect(request.headers.get("x-test")).toBe("override");
+				expect(request.headers.get("x-other")).toBe("keep");
+				expect(request.headers.get("range")).toBe("bytes=4-5");
+				return new Response(null, { status: 206 });
+			},
+		});
+		await store.getRange(
+			"/zarr.json",
+			{ offset: 4, length: 2 },
+			{ headers: [["x-test", "override"]] },
+		);
+		expect(headers.get("x-test")).toBe("root");
+		expect(headers.has("range")).toBe(false);
+	});
+
 	it("reads partial - suffixLength", async () => {
 		let store = new FetchStore(href);
 		let bytes = await store.getRange("/zarr.json", { suffixLength: 50 });

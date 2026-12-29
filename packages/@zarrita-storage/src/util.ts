@@ -37,14 +37,9 @@ export function fetchRange(
 	opts: RequestInit = {},
 ) {
 	if (offset !== undefined && length !== undefined) {
-		// merge request opts
-		opts = {
-			...opts,
-			headers: {
-				...opts.headers,
-				Range: `bytes=${offset}-${offset + length - 1}`,
-			},
-		};
+		const headers = new Headers(opts.headers);
+		headers.set("Range", `bytes=${offset}-${offset + length - 1}`);
+		opts = { ...opts, headers };
 	}
 	return fetch(url, opts);
 }
@@ -53,15 +48,14 @@ export function mergeInit(
 	storeOverrides: RequestInit,
 	requestOverrides: RequestInit,
 ) {
-	// Request overrides take precedence over storeOverrides.
-	return {
-		...storeOverrides,
-		...requestOverrides,
-		headers: {
-			...storeOverrides.headers,
-			...requestOverrides.headers,
-		},
-	};
+	let headers = requestOverrides.headers ?? storeOverrides.headers;
+	if (storeOverrides.headers && requestOverrides.headers) {
+		headers = new Headers(storeOverrides.headers);
+		for (const [key, value] of new Headers(requestOverrides.headers)) {
+			headers.set(key, value);
+		}
+	}
+	return { ...storeOverrides, ...requestOverrides, headers };
 }
 
 /**

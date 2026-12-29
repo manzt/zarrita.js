@@ -230,14 +230,11 @@ class FetchStore implements AsyncReadable {
 		if ("suffixLength" in range) {
 			response = await this.#fetchSuffix(url, range.suffixLength, options);
 		} else {
-			let rangeInit: RequestInit = {
-				...options,
-				headers: {
-					...options.headers,
-					Range: `bytes=${range.offset}-${range.offset + range.length - 1}`,
-				},
-			};
-			let request = this.#buildRequest(url, rangeInit);
+			let request = this.#buildRequest(url, options);
+			request.headers.set(
+				"Range",
+				`bytes=${range.offset}-${range.offset + range.length - 1}`,
+			);
 			response = await this.#fetch(request);
 		}
 		if (response.status === 200) {
@@ -263,22 +260,15 @@ class FetchStore implements AsyncReadable {
 			let length = parseContentLength(response.headers.get("Content-Length"));
 			if (length !== undefined) {
 				let offset = Math.max(0, length - suffixLength);
-				let rangeInit: RequestInit = {
-					...options,
-					headers: {
-						...options.headers,
-						Range: `bytes=${offset}-${length - 1}`,
-					},
-				};
-				return this.#fetch(this.#buildRequest(url, rangeInit));
+				let request = this.#buildRequest(url, options);
+				request.headers.set("Range", `bytes=${offset}-${length - 1}`);
+				return this.#fetch(request);
 			}
 			// No usable length (#432), so fall back to a suffix request.
 		}
-		let init: RequestInit = {
-			...options,
-			headers: { ...options.headers, Range: `bytes=-${suffixLength}` },
-		};
-		return this.#fetch(this.#buildRequest(url, init));
+		let request = this.#buildRequest(url, options);
+		request.headers.set("Range", `bytes=-${suffixLength}`);
+		return this.#fetch(request);
 	}
 }
 
