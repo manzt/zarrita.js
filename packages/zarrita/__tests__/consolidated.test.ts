@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as url from "node:url";
 import { FileSystemStore } from "@zarrita/storage";
-import { assert, describe, expect, it } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "../src/errors.js";
 import {
 	withConsolidatedMetadata,
@@ -13,6 +13,23 @@ import { open } from "../src/open.js";
 let __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 describe("withConsolidatedMetadata", () => {
+	it("uses the same format preference as open unless overridden", async () => {
+		let store = new FileSystemStore(
+			path.join(__dirname, "../../../fixtures/v2/data.zarr"),
+		);
+		await open.v2(store);
+		let get = vi.spyOn(store, "get");
+		await withConsolidatedMetadata(store);
+		expect(get.mock.calls.map(([key]) => key)).toEqual(["/.zmetadata"]);
+
+		get.mockClear();
+		await withConsolidatedMetadata(store, { format: ["v3", "v2"] });
+		expect(get.mock.calls.map(([key]) => key)).toEqual([
+			"/zarr.json",
+			"/.zmetadata",
+		]);
+	});
+
 	it("loads consolidated metadata", async () => {
 		let root = path.join(__dirname, "../../../fixtures/v2/data.zarr");
 		let store = await withConsolidatedMetadata(new FileSystemStore(root));
@@ -227,7 +244,7 @@ describe("withConsolidatedMetadata (v3)", () => {
 		expect(time.dtype).toBe("int64");
 		expect(band.dtype).toBe("int16");
 		// `ensureCorrectScalar` still runs on the freshly-decoded copy inside
-		// `_openV3`, so int64 fill_values are converted to BigInt.
+		// `openV3`, so int64 fill_values are converted to BigInt.
 		expect(typeof time.fillValue).toBe("bigint");
 		// Re-opening the same array must also work — proves the cache entry
 		// stayed JSON-serializable after the first open.
@@ -249,15 +266,6 @@ describe("withConsolidatedMetadata (format array)", () => {
 		expect(contents.length).toBeGreaterThan(0);
 		let map = new Map(contents.map((x) => [x.path, x.kind]));
 		expect(map.get("/")).toBe("group");
-	});
-
-	it("falls back to second format", async () => {
-		let root = path.join(__dirname, "../../../fixtures/v2/data.zarr");
-		let store = await withConsolidatedMetadata(new FileSystemStore(root), {
-			format: ["v3", "v2"],
-		});
-		let contents = store.contents();
-		expect(contents.length).toBeGreaterThan(0);
 	});
 });
 

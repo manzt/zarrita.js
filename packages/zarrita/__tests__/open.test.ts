@@ -9,31 +9,18 @@ import {
 	type RangeQuery,
 	ZipFileStore,
 } from "@zarrita/storage";
-import {
-	afterAll,
-	afterEach,
-	assert,
-	beforeAll,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { InvalidMetadataError, NotFoundError } from "../src/errors.js";
 import { root } from "../src/hierarchy.js";
-import type {
-	ArrayMetadata,
-	ArrayMetadataV2,
-	GroupMetadata,
-	GroupMetadataV2,
-} from "../src/metadata.js";
+import type { ArrayMetadata, ArrayMetadataV2 } from "../src/metadata.js";
 import { open } from "../src/open.js";
 import {
 	BoolArray,
 	ByteStringArray,
 	UnicodeStringArray,
 } from "../src/typedarray.js";
+import { jsonEncodeObject } from "../src/util.js";
 
 function range(n: number) {
 	return Array.from({ length: n }, (_, i) => i);
@@ -42,208 +29,112 @@ function range(n: number) {
 let __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 describe("open (v2 vs v3 priority)", () => {
-	function meta_store(
-		entries: Record<
-			AbsolutePath,
-			ArrayMetadata | GroupMetadata | ArrayMetadataV2 | GroupMetadataV2
-		>,
-	): Map<AbsolutePath, Uint8Array> {
-		let enc = new TextEncoder();
+	let v2Array: ArrayMetadataV2 = {
+		zarr_format: 2,
+		chunks: [2],
+		shape: [4],
+		compressor: null,
+		dtype: "<i2",
+		fill_value: 0,
+		filters: null,
+		order: "C",
+	};
+	let v3Array: ArrayMetadata = {
+		zarr_format: 3,
+		node_type: "array",
+		data_type: "int32",
+		shape: [4],
+		chunk_grid: { name: "regular", configuration: { chunk_shape: [2] } },
+		codecs: [],
+		chunk_key_encoding: { name: "default", configuration: { separator: "/" } },
+		fill_value: null,
+		attributes: {},
+	};
+
+	function store_root() {
 		let store = new Map<AbsolutePath, Uint8Array>();
-		for (let [k, v] of Object.entries(entries)) {
-			store.set(k as AbsolutePath, enc.encode(JSON.stringify(v)));
-		}
-		return store;
+		store.set("/v2/.zgroup", jsonEncodeObject({ zarr_format: 2 }));
+		store.set("/v2/foo/.zarray", jsonEncodeObject(v2Array));
+		store.set(
+			"/v3/zarr.json",
+			jsonEncodeObject({ zarr_format: 3, node_type: "group", attributes: {} }),
+		);
+		store.set("/v3/foo/zarr.json", jsonEncodeObject(v3Array));
+		return root(store);
 	}
 
-	let store_root = () =>
-		root(
-			meta_store({
-				"/v2/.zgroup": {
-					zarr_format: 2,
-				},
-				"/v2/foo/.zarray": {
-					zarr_format: 2,
-					chunks: [2],
-					shape: [4],
-					compressor: null,
-					dtype: "<i2",
-					fill_value: 0,
-					filters: null,
-					order: "C",
-				},
-				"/v3/zarr.json": {
-					zarr_format: 3,
-					node_type: "group",
-					attributes: {},
-				},
-				"/v3/foo/zarr.json": {
-					zarr_format: 3,
-					node_type: "array",
-					data_type: "int32",
-					shape: [4],
-					chunk_grid: {
-						name: "regular",
-						configuration: {
-							chunk_shape: [2],
-						},
-					},
-					codecs: [],
-					chunk_key_encoding: {
-						name: "default",
-						configuration: {
-							separator: "/",
-						},
-					},
-					fill_value: null,
-					attributes: {},
-				},
-			}),
+	it("only requests zarr.json for the first v3 open", async () => {
+		let loc = store_root();
+		let get = vi.spyOn(loc.store, "get");
+		await open(loc.resolve("v3"));
+		expect(get.mock.calls.map(([key]) => key)).toEqual(["/v3/zarr.json"]);
+	});
+
+	it("prefers the last successful version over the most frequent one", async () => {
+		let loc = store_root();
+		await open(loc.resolve("v3"));
+		await open(loc.resolve("v3/foo"));
+		await open(loc.resolve("v2"));
+
+		let get = vi.spyOn(loc.store, "get");
+		await open(loc.resolve("v2/foo"), { kind: "array", attrs: false });
+		await open(loc.resolve("v3"), { kind: "group", attrs: false });
+		await open(loc.resolve("v3/foo"));
+		expect(get.mock.calls.map(([key]) => key)).toEqual([
+			"/v2/foo/.zarray",
+			"/v3/.zgroup",
+			"/v3/zarr.json",
+			"/v3/foo/zarr.json",
+		]);
+	});
+
+	it("ignores failed opens when choosing the next version", async () => {
+		let loc = store_root();
+		await open.v2(loc.resolve("v2"));
+		await expect(open.v3(loc.resolve("v3"), { kind: "array" })).rejects.toThrow(
+			NotFoundError,
 		);
-
-	afterEach(() => {
-		vi.restoreAllMocks();
-	});
-
-	it("prioritizes v2 by default", async () => {
-		let store = store_root();
-		let v2_spy = vi.spyOn(open, "v2");
-		let v3_spy = vi.spyOn(open, "v3");
-		await open(store.resolve("v2/foo"));
-		await open(store.resolve("v2"));
-		expect(v2_spy).toHaveBeenCalledTimes(2);
-		expect(v3_spy).toHaveBeenCalledTimes(0);
-	});
-
-	it("prioritizes v3 after opening v3 more times", async () => {
-		let store = store_root();
-		let v2_spy = vi.spyOn(open, "v2");
-		let v3_spy = vi.spyOn(open, "v3");
-
-		// Simulate opening v3 more times than v2
-		await open(store.resolve("v3"));
-		await open(store.resolve("v3"));
-		await open(store.resolve("v3/foo"));
-
-		// Assuming v2 is the default and tried first
-		expect(v2_spy).toHaveBeenCalledTimes(1);
-		expect(v3_spy).toHaveBeenCalledTimes(3);
+		let get = vi.spyOn(loc.store, "get");
+		await open(loc.resolve("v2/foo"), { attrs: false });
+		expect(get.mock.calls.map(([key]) => key)).toEqual(["/v2/foo/.zarray"]);
 	});
 
 	it("falls back to v3 when v2 metadata is not valid JSON", async () => {
-		let enc = new TextEncoder();
-		let store = new Map();
-		// Simulate a server that returns non-JSON (e.g., HTML error page) for v2 keys
-		store.set("/.zattrs", enc.encode("<html>Not Found</html>"));
-		store.set(
-			"/zarr.json",
-			enc.encode(
-				JSON.stringify({
-					zarr_format: 3,
-					node_type: "group",
-					attributes: {},
-				}),
-			),
+		let loc = store_root();
+		await open.v2(loc.resolve("v2"));
+		loc.store.set(
+			"/v3/.zattrs",
+			new TextEncoder().encode("<html>Not Found</html>"),
 		);
-		let node = await open(root(store));
+		let node = await open(loc.resolve("v3"));
 		expect(node.attrs).toStrictEqual({});
 	});
 
-	it("reports v2 metadata it can't use instead of falling back to v3", async () => {
-		let enc = new TextEncoder();
-		let store = new Map();
-		store.set(
-			"/.zarray",
-			enc.encode(
-				JSON.stringify({
-					zarr_format: 2,
-					shape: [4],
-					chunks: [4],
-					dtype: "<c8",
-					compressor: null,
-					fill_value: null,
-					order: "C",
-					filters: null,
-				}),
-			),
-		);
+	it("reports invalid v2 metadata when v3 is missing", async () => {
+		let loc = store_root();
+		await open.v2(loc.resolve("v2"));
+		loc.store.set("/.zarray", jsonEncodeObject({ ...v2Array, dtype: "<c8" }));
 		for (let options of [{}, { kind: "array" as const }]) {
-			let err = await open(root(store), options).catch((e) => e);
+			let err = await open(loc, options).catch((e) => e);
 			expect(err).toBeInstanceOf(InvalidMetadataError);
 			expect(err.message).toBe("Unsupported or unknown dtype: <c8");
 		}
 	});
 
-	it("reports v3 metadata it can't use instead of falling back to v2", async () => {
-		let store = meta_store({
-			"/zarr.json": { zarr_format: 3, node_type: "group", attributes: {} },
-		});
-		store.set(
-			"/foo/zarr.json",
-			new TextEncoder().encode(
-				JSON.stringify({
-					zarr_format: 3,
-					node_type: "array",
-					data_type: "complex64",
-					shape: [4],
-					chunk_grid: { name: "regular", configuration: { chunk_shape: [4] } },
-					codecs: [],
-					chunk_key_encoding: {
-						name: "default",
-						configuration: { separator: "/" },
-					},
-					fill_value: null,
-					attributes: {},
-				}),
-			),
+	it("reports invalid v3 metadata unless v2 is usable", async () => {
+		let loc = store_root();
+		loc.store.set(
+			"/zarr.json",
+			jsonEncodeObject({ ...v3Array, data_type: "complex64" }),
 		);
-		// a successful v3 open makes v3 the first version tried
-		await open(root(store));
-		let v2_spy = vi.spyOn(open, "v2");
-		let v3_spy = vi.spyOn(open, "v3");
-		let err = await open(root(store).resolve("foo")).catch((e) => e);
+		let err = await open(loc).catch((e) => e);
 		expect(err).toBeInstanceOf(InvalidMetadataError);
 		expect(err.message).toBe("Unknown or unsupported dataType: complex64");
-		// v2 was still tried, after v3
-		expect(v2_spy).toHaveBeenCalledTimes(1);
-		expect(v3_spy.mock.invocationCallOrder[0]).toBeLessThan(
-			v2_spy.mock.invocationCallOrder[0],
-		);
-		// and is used when it exists next to the unusable v3 metadata
-		store.set(
-			"/foo/.zarray",
-			new TextEncoder().encode(
-				JSON.stringify({
-					zarr_format: 2,
-					shape: [4],
-					chunks: [4],
-					dtype: "<i2",
-					compressor: null,
-					fill_value: 0,
-					order: "C",
-					filters: null,
-				}),
-			),
-		);
-		let arr = await open(root(store).resolve("foo"), { kind: "array" });
+
+		// Usable v2 metadata still wins over unusable v3 metadata.
+		loc.store.set("/.zarray", jsonEncodeObject(v2Array));
+		let arr = await open(loc, { kind: "array" });
 		expect(arr.dtype).toBe("int16");
-	});
-
-	it("switches back to prioritizing v2 after opening v2 more times", async () => {
-		let store = store_root();
-		let v2_spy = vi.spyOn(open, "v2");
-		let v3_spy = vi.spyOn(open, "v3");
-
-		// Simulate initial opening of v3
-		await open(store.resolve("v3"));
-
-		// Now, simulate opening v2 more times than v3
-		await open(store.resolve("v2"));
-		await open(store.resolve("v2/foo"));
-		await open(store.resolve("v2"));
-
-		expect(v2_spy).toHaveBeenCalledTimes(4);
-		expect(v3_spy).toHaveBeenCalledTimes(2);
 	});
 });
 

@@ -12,7 +12,7 @@ import type {
 	GroupMetadata,
 	GroupMetadataV2,
 } from "../metadata.js";
-import { VERSION_COUNTER } from "../open.js";
+import { versionOrder } from "../open.js";
 import { jsonDecodeObject, jsonEncodeObject, rethrowUnless } from "../util.js";
 import { defineStoreExtension } from "./define.js";
 
@@ -72,7 +72,8 @@ export interface ConsolidatedMetadataOptions {
 	 *   not yet part of the official Zarr v3 specification.
 	 * - An array of formats to try in order (e.g., `["v3", "v2"]`).
 	 *
-	 * When omitted, the format is auto-detected using the store's version history.
+	 * When omitted, tries the last format successfully opened on this store
+	 * first, or v3 if no nodes have been opened yet.
 	 */
 	readonly format?: ConsolidatedFormat | ConsolidatedFormat[];
 	/**
@@ -160,17 +161,6 @@ async function loadConsolidatedV3(
 	return knownMeta;
 }
 
-function resolveFormats(
-	store: Readable,
-	format: ConsolidatedFormat | ConsolidatedFormat[] | undefined,
-): ConsolidatedFormat[] {
-	if (format !== undefined) {
-		return globalThis.Array.isArray(format) ? format : [format];
-	}
-	let versionMax = VERSION_COUNTER.versionMax(store);
-	return versionMax === "v3" ? ["v3", "v2"] : ["v2", "v3"];
-}
-
 /** A store augmented with a `contents()` method from consolidated metadata. */
 export type Listable<Store extends Readable> = Store & {
 	contents(): { path: AbsolutePath; kind: "array" | "group" }[];
@@ -202,9 +192,9 @@ export type Listable<Store extends Readable> = Store & {
  */
 export const withConsolidatedMetadata = defineStoreExtension(
 	async (store, opts: ConsolidatedMetadataOptions = {}) => {
-		let formats = resolveFormats(store, opts.format);
+		let formats = opts.format ?? versionOrder(store);
 		let lastError: unknown;
-		for (let format of formats) {
+		for (let format of typeof formats === "string" ? [formats] : formats) {
 			try {
 				let knownMeta =
 					format === "v2"
