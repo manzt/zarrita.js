@@ -30,6 +30,9 @@ pnpm test      # run tests
 | `pnpm run update-fixtures` | Regenerate v2/v3 test fixtures (requires `uv`) |
 | `pnpm clean`               | Remove all `dist/` folders                     |
 
+External dev dependency versions live in the default catalog in `pnpm-workspace.yaml`.
+Use `pnpm add -D --save-catalog <package>` to add one. Keep local packages on `workspace:^`.
+
 ## Project structure
 
 ```

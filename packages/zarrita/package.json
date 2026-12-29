@@ -29,9 +29,9 @@
     "numcodecs": "^0.3.2"
   },
   "devDependencies": {
-    "@types/ndarray": "^1.1.0",
-    "@types/ndarray-ops": "^1.2.7",
-    "ndarray": "^1.1.1",
-    "ndarray-ops": "^1.2.2"
+    "@types/ndarray": "catalog:",
+    "@types/ndarray-ops": "catalog:",
+    "ndarray": "catalog:",
+    "ndarray-ops": "catalog:"
   }
 }

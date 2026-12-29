@@ -14,16 +14,16 @@
     "version": "changeset version && node scripts/sync-jsr.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
-    "@petamoriken/float16": "^3.9.3",
-    "@svitejs/changesets-changelog-github-compact": "^1.2.0",
-    "@types/node": "^26.6.11",
-    "publint": "^0.3.25",
-    "tintype": "^0.2.0",
-    "tsrs": "7.1.0",
-    "typescript": "^7.0.2",
-    "vite-plus": "1.12.0",
-    "vitest": "5.1.2"
+    "@changesets/cli": "catalog:",
+    "@petamoriken/float16": "catalog:",
+    "@svitejs/changesets-changelog-github-compact": "catalog:",
+    "@types/node": "catalog:",
+    "publint": "catalog:",
+    "tintype": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "packageManager": "pnpm@12.31.0"
 }
