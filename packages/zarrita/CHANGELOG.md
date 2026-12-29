@@ -1,5 +1,32 @@
 # zarrita
 
+## 0.7.8
+
+### Patch Changes
+
+- `zarr.open` reports metadata it can't use again, instead of "Not found". Since ([#482](https://github.com/manzt/zarrita.js/pull/482))
+  0.7.0, an array whose metadata was found but rejected (for example an
+  unsupported dtype) made version detection fall back to the other Zarr version,
+  which then failed with `NotFoundError` (`Not found: v3 array or group`). The
+  other version is still tried, but if it isn't there either, the original
+  `InvalidMetadataError` is rethrown.
+
+## 0.7.7
+
+### Patch Changes
+
+- Aborting one read no longer fails other reads that share its request. Reads in the same shard share one index fetch, and `withRangeCoalescing` merges nearby reads into one fetch. That shared fetch is now cancelled only once every read waiting on it has aborted. ([#477](https://github.com/manzt/zarrita.js/pull/477))
+
+## 0.7.6
+
+### Patch Changes
+
+- Arrays created with `zarr.create` can now be opened by other Zarr libraries such as zarr-python. When `codecs` or `fillValue` is left out, the array gets a `bytes` codec (`vlen-utf8` for strings) and a fill value of zero. Creating `int64` and `uint64` arrays also works now. ([#473](https://github.com/manzt/zarrita.js/pull/473))
+
+- Support `index_location: "start"` in the sharding codec. Shard indexes were always read from the end of the shard, so stores written with the index first failed with `416 Range Not Satisfiable`. ([#466](https://github.com/manzt/zarrita.js/pull/466))
+- Updated dependencies [[`884c3a9`](https://github.com/manzt/zarrita.js/commit/884c3a971135fb74fd39ba4f2279621da1e8a04e)]:
+  - @zarrita/storage@0.2.1
+
 ## 0.7.5
 
 ### Patch Changes

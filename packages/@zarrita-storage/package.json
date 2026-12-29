@@ -1,63 +1,63 @@
 {
-	"name": "@zarrita/storage",
-	"version": "0.2.0",
-	"repository": "https://github.com/manzt/zarrita.js",
-	"license": "MIT",
-	"type": "module",
-	"sideEffects": false,
-	"files": [
-		"dist",
-		"src"
-	],
-	"exports": {
-		".": {
-			"types": "./src/index.ts",
-			"import": "./src/index.ts"
-		},
-		"./fetch": {
-			"types": "./src/fetch.ts",
-			"import": "./src/fetch.ts"
-		},
-		"./fs": {
-			"types": "./src/fs.ts",
-			"import": "./src/fs.ts"
-		},
-		"./ref": {
-			"types": "./src/ref.ts",
-			"import": "./src/ref.ts"
-		},
-		"./zip": {
-			"types": "./src/zip.ts",
-			"import": "./src/zip.ts"
-		}
-	},
-	"dependencies": {
-		"reference-spec-reader": "^0.2.0",
-		"unzipit": "2.0.1"
-	},
-	"publishConfig": {
-		"main": "dist/src/index.js",
-		"exports": {
-			".": {
-				"types": "./dist/src/index.d.ts",
-				"import": "./dist/src/index.js"
-			},
-			"./fetch": {
-				"types": "./dist/src/fetch.d.ts",
-				"import": "./dist/src/fetch.js"
-			},
-			"./fs": {
-				"types": "./dist/src/fs.d.ts",
-				"import": "./dist/src/fs.js"
-			},
-			"./ref": {
-				"types": "./dist/src/ref.d.ts",
-				"import": "./dist/src/ref.js"
-			},
-			"./zip": {
-				"types": "./dist/src/zip.d.ts",
-				"import": "./dist/src/zip.js"
-			}
-		}
-	}
+  "name": "@zarrita/storage",
+  "version": "0.2.1",
+  "license": "MIT",
+  "repository": "https://github.com/manzt/zarrita.js",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./fetch": {
+      "types": "./src/fetch.ts",
+      "import": "./src/fetch.ts"
+    },
+    "./fs": {
+      "types": "./src/fs.ts",
+      "import": "./src/fs.ts"
+    },
+    "./ref": {
+      "types": "./src/ref.ts",
+      "import": "./src/ref.ts"
+    },
+    "./zip": {
+      "types": "./src/zip.ts",
+      "import": "./src/zip.ts"
+    }
+  },
+  "publishConfig": {
+    "main": "dist/src/index.js",
+    "exports": {
+      ".": {
+        "types": "./dist/src/index.d.ts",
+        "import": "./dist/src/index.js"
+      },
+      "./fetch": {
+        "types": "./dist/src/fetch.d.ts",
+        "import": "./dist/src/fetch.js"
+      },
+      "./fs": {
+        "types": "./dist/src/fs.d.ts",
+        "import": "./dist/src/fs.js"
+      },
+      "./ref": {
+        "types": "./dist/src/ref.d.ts",
+        "import": "./dist/src/ref.js"
+      },
+      "./zip": {
+        "types": "./dist/src/zip.d.ts",
+        "import": "./dist/src/zip.js"
+      }
+    }
+  },
+  "dependencies": {
+    "reference-spec-reader": "^0.2.0",
+    "unzipit": "2.1.1"
+  }
 }

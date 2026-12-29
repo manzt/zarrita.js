@@ -17,11 +17,11 @@ interface,
 
 ```typescript
 interface Readable {
-	get(key: string, options?: { signal?: AbortSignal }): Uint8Array | undefined;
+  get(key: string, options?: { signal?: AbortSignal }): Uint8Array | undefined;
 }
 
 interface AsyncReadable {
-	get(key: string, options?: { signal?: AbortSignal }): Promise<Uint8Array | undefined>;
+  get(key: string, options?: { signal?: AbortSignal }): Promise<Uint8Array | undefined>;
 }
 ```
 
@@ -29,11 +29,11 @@ and may optionally implement `Writable` or `AsyncWritable`:
 
 ```typescript
 interface Writable {
-	set(key: string, value: Uint8Array): void;
+  set(key: string, value: Uint8Array): void;
 }
 
 interface AsyncWritable {
-	set(key: string, value: Uint8Array): Promise<void>;
+  set(key: string, value: Uint8Array): Promise<void>;
 }
 ```
 
@@ -65,11 +65,16 @@ const store = new FetchStore("http://localhost:8080/data.zarr");
 
 The store interprets HTTP responses as follows:
 
-| Status        | Meaning                                    |
-| ------------- | ------------------------------------------ |
-| **404**       | Missing key — returns `undefined`          |
-| **200 / 206** | Success — body is read as `Uint8Array`     |
-| **Any other** | Throws an error                            |
+| Status        | Meaning                                |
+| ------------- | -------------------------------------- |
+| **404**       | Missing key — returns `undefined`      |
+| **200 / 206** | Success — body is read as `Uint8Array` |
+| **Any other** | Throws an error                        |
+
+Range reads, which sharded arrays depend on, need a server that answers with
+**206 Partial Content**. If a range request gets a **200** with more bytes than
+requested, the server ignored the `Range` header, and the read throws instead of
+downloading the whole file.
 
 If your backend returns different status codes for missing keys (e.g., S3
 returns **403** for missing keys on private buckets), you can remap them with a
@@ -96,11 +101,11 @@ other options passed via `store.get(key, init)`.
 
 ```javascript
 const store = new FetchStore("https://my-bucket.s3.amazonaws.com/data.zarr", {
-	async fetch(request) {
-		const newUrl = await presign(request.url);
-		// Preserves headers, abort signal, and other options from store.get(key, init)
-		return fetch(new Request(newUrl, request));
-	},
+  async fetch(request) {
+    const newUrl = await presign(request.url);
+    // Preserves headers, abort signal, and other options from store.get(key, init)
+    return fetch(new Request(newUrl, request));
+  },
 });
 ```
 
@@ -112,11 +117,11 @@ also dynamically refresh credentials:
 
 ```javascript
 const store = new FetchStore("https://example.com/data.zarr", {
-	async fetch(request) {
-		const token = await getAccessToken();
-		request.headers.set("Authorization", `Bearer ${token}`);
-		return fetch(request);
-	},
+  async fetch(request) {
+    const token = await getAccessToken();
+    request.headers.set("Authorization", `Bearer ${token}`);
+    return fetch(request);
+  },
 });
 ```
 
@@ -128,13 +133,13 @@ it:
 
 ```javascript
 const store = new FetchStore("https://my-bucket.s3.amazonaws.com/data.zarr", {
-	async fetch(request) {
-		const response = await fetch(request);
-		if (response.status === 403) {
-			return new Response(null, { status: 404 });
-		}
-		return response;
-	},
+  async fetch(request) {
+    const response = await fetch(request);
+    if (response.status === 403) {
+      return new Response(null, { status: 404 });
+    }
+    return response;
+  },
 });
 ```
 
@@ -147,15 +152,14 @@ argument to `FetchStore.get`. For example, additional headers or an
 ```javascript
 const controller = new AbortController();
 const bytes = await store.get("/zarr.json", {
-	headers: { foo: "bar" },
-	signal: controller.signal,
+  headers: { foo: "bar" },
+  signal: controller.signal,
 });
 ```
 
 These per-request options are merged into the `Request` passed to your custom
 `fetch` (or the global `fetch` if none is provided). Headers are merged, with
 per-request headers taking precedence.
-
 
 ### FileSystemStore <Badge type="tip" text="Readable" /> <Badge type="tip" text="Writable" />
 

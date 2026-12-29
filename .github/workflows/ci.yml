@@ -15,16 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
       - uses: pnpm/action-setup@v6
       - run: |
           pnpm install
+          pnpm check
           pnpm build
           pnpm test
           pnpm publint
-
-  Lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: biomejs/setup-biome@v2
-      - run: biome ci .

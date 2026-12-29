@@ -18,11 +18,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-
   Build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
       - uses: pnpm/action-setup@v6
       - run: |
           pnpm install

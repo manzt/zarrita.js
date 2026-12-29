@@ -1,4 +1,5 @@
 import type { Readable } from "@zarrita/storage";
+
 import type { Array } from "../hierarchy.js";
 import type { DataType } from "../metadata.js";
 import { assertFactoryResult, createProxy } from "./define.js";
@@ -9,7 +10,7 @@ import { assertFactoryResult, createProxy } from "./define.js";
  * extension's `arrayExtensions` field and auto-applied by `zarr.open`.
  */
 export type ArrayExtension = (
-	array: Array<DataType, Readable>,
+  array: Array<DataType, Readable>,
 ) => Array<DataType, Readable> | Promise<Array<DataType, Readable>>;
 
 /** Array keys whose overrides are intercepted by the extension. */
@@ -17,20 +18,18 @@ type ArrayOverrideKeys = "getChunk";
 
 /** Strip array keys from extensions so Array's own surface isn't duplicated. */
 type Extensions<T> = {
-	[K in Extract<Exclude<keyof T, ArrayOverrideKeys>, string>]: T[K];
+  [K in Extract<Exclude<keyof T, ArrayOverrideKeys>, string>]: T[K];
 } & {};
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
 type WrapperResult<R, A> =
-	R extends Promise<infer Inner>
-		? Promise<A & Prettify<Extensions<Inner>>>
-		: A & Prettify<Extensions<R>>;
+  R extends Promise<infer Inner>
+    ? Promise<A & Prettify<Extensions<Inner>>>
+    : A & Prettify<Extensions<R>>;
 
-type FactoryResult = Partial<
-	Pick<Array<DataType, Readable>, ArrayOverrideKeys>
-> &
-	Record<string, unknown>;
+type FactoryResult = Partial<Pick<Array<DataType, Readable>, ArrayOverrideKeys>> &
+  Record<string, unknown>;
 
 /**
  * Define a composable array extension.
@@ -62,28 +61,22 @@ type FactoryResult = Partial<
  * );
  * ```
  */
-export function defineArrayExtension<
-	R extends FactoryResult | Promise<FactoryResult>,
-	Opts = void,
->(
-	factory: (array: Array<DataType, Readable>, opts: Opts) => R,
-): <A extends Array<DataType, Readable>>(
-	array: A,
-	opts?: Opts,
-) => WrapperResult<R, A>;
+export function defineArrayExtension<R extends FactoryResult | Promise<FactoryResult>, Opts = void>(
+  factory: (array: Array<DataType, Readable>, opts: Opts) => R,
+): <A extends Array<DataType, Readable>>(array: A, opts?: Opts) => WrapperResult<R, A>;
 export function defineArrayExtension(
-	factory: (array: Array<DataType, Readable>, opts: never) => unknown,
+  factory: (array: Array<DataType, Readable>, opts: never) => unknown,
 ): (array: Array<DataType, Readable>, opts?: unknown) => unknown {
-	return (array, opts) => {
-		// @ts-expect-error - factory's opts parameter is wider than `never` at runtime.
-		let result: unknown = factory(array, opts);
-		if (result instanceof Promise) {
-			return result.then((overrides) => {
-				assertFactoryResult(overrides);
-				return createProxy(array, overrides);
-			});
-		}
-		assertFactoryResult(result);
-		return createProxy(array, result);
-	};
+  return (array, opts) => {
+    // @ts-expect-error - factory's opts parameter is wider than `never` at runtime.
+    let result: unknown = factory(array, opts);
+    if (result instanceof Promise) {
+      return result.then((overrides) => {
+        assertFactoryResult(overrides);
+        return createProxy(array, overrides);
+      });
+    }
+    assertFactoryResult(result);
+    return createProxy(array, result);
+  };
 }
