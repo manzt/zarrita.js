@@ -200,14 +200,26 @@ function createChunkRowReader<D extends DataType>(
 		let chunkPath = location.resolve(shared.encodeChunkKey(chunkCoords)).path;
 		let offset = first * rowBytes;
 		let length = (stop - first) * rowBytes;
-		let bytes = await store.getRange?.(chunkPath, { offset, length }, options);
+		let bytes: Uint8Array | undefined;
+		try {
+			bytes = await store.getRange?.(chunkPath, { offset, length }, options);
+		} catch (err) {
+			// `FetchStore` does not download a whole file it was sent in place of a
+			// range, which is also how a `ReferenceStore` serves an inline chunk.
+			// The chunk can still be read whole. Any other failure is not a reason
+			// to download all of it.
+			if (!(err instanceof Error) || err.name !== "RangeIgnoredError") {
+				throw err;
+			}
+			bytes = await store.get(chunkPath, options);
+		}
 		if (!bytes) return undefined;
 		// A store may not honor the range it was given. The length of what it
 		// sent tells which bytes those are.
 		if (bytes.length === length) {
 			// The requested range.
 		} else if (bytes.length === chunkBytes) {
-			// The whole chunk, as an HTTP server that ignores the Range header sends.
+			// The whole chunk.
 			bytes = bytes.subarray(offset, offset + length);
 		} else if (bytes.length === chunkBytes - offset) {
 			// Everything from the start of the range to the end of the chunk.

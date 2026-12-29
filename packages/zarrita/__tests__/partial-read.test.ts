@@ -1,5 +1,8 @@
+import * as http from "node:http";
+import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 import type { AbsolutePath, RangeQuery } from "@zarrita/storage";
+import { ReferenceStore } from "@zarrita/storage";
 import { describe, expect, it } from "vitest";
 import * as zarr from "../src/index.js";
 import { cStride } from "./helpers.js";
@@ -187,6 +190,74 @@ describe("partial reads of uncompressed chunks", () => {
 			let result = await zarr.get(arr, [zarr.slice(start, stop), 0]);
 			expect(Array.from(result.data)).toEqual([start * 4, start * 4 + 4]);
 		}
+	});
+
+	it("reads whole chunks from a server that ignores Range", async () => {
+		let source = new RangeStore();
+		await int16Array(source, [10_000, 4], [10_000, 4]);
+		let server = http.createServer((request, response) => {
+			let body = source.map.get(request.url ?? "");
+			response.writeHead(body ? 200 : 404, {
+				"Content-Length": body?.length ?? 0,
+			});
+			response.end(body);
+		});
+		await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+		try {
+			let { port } = server.address() as AddressInfo;
+			let store = new zarr.FetchStore(`http://127.0.0.1:${port}`);
+			let arr = await zarr.open.v3(zarr.root(store).resolve("/a"), {
+				kind: "array",
+			});
+			let result = await zarr.get(arr, [zarr.slice(50, 52), 0]);
+			expect(Array.from(result.data as Int16Array)).toEqual([200, 204]);
+		} finally {
+			server.closeAllConnections();
+			server.close();
+		}
+	});
+
+	it("reads references to part of a file, and inline chunks", async () => {
+		let source = new RangeStore();
+		await int16Array(source, [100, 4], [100, 4]);
+		let metadata = new TextDecoder().decode(source.map.get("/a/zarr.json"));
+		let chunk = source.map.get("/a/c/0/0") as Uint8Array;
+		let ranges: (string | null)[] = [];
+		let store = ReferenceStore.fromSpec(
+			{
+				version: 1,
+				refs: {
+					"remote/zarr.json": metadata,
+					"remote/c/0/0": ["https://example.com/file.h5", 1000, 800],
+					"inline/zarr.json": metadata,
+					"inline/c/0/0": `base64:${Buffer.from(chunk).toString("base64")}`,
+				},
+			},
+			{
+				async fetch(request) {
+					ranges.push(request.headers.get("Range"));
+					return new Response(chunk.slice(400, 416), { status: 206 });
+				},
+			},
+		);
+		for (let path of ["remote", "inline"]) {
+			let arr = await zarr.open.v3(zarr.root(store).resolve(path), {
+				kind: "array",
+			});
+			let result = await zarr.get(arr, [zarr.slice(50, 52), 0]);
+			expect(Array.from(result.data as Int16Array)).toEqual([200, 204]);
+		}
+		expect(ranges).toEqual(["bytes=1400-1415"]);
+	});
+
+	it("does not read the whole chunk after another kind of failure", async () => {
+		let store = new RangeStore();
+		let arr = await int16Array(store, [100, 4], [100, 4]);
+		store.getRange = () => {
+			throw new Error("503");
+		};
+		await expect(zarr.get(arr, [zarr.slice(50, 52), 0])).rejects.toThrow("503");
+		expect(store.reads).toEqual([]);
 	});
 
 	it("throws when a store sends an unexpected number of bytes", async () => {

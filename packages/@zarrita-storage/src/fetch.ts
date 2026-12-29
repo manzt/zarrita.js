@@ -70,10 +70,13 @@ async function readRangeFrom200(
 }
 
 function ignoredRangeError(response: Response): Error {
-	return new Error(
+	let error = new Error(
 		`Server ignored the Range header for ${response.url} and sent the whole file. ` +
 			"Range reads need a server that answers with 206 Partial Content.",
 	);
+	// Lets a caller that can do without the range tell this from other failures.
+	error.name = "RangeIgnoredError";
+	return error;
 }
 
 function parseContentLength(value: string | null): number | undefined {
