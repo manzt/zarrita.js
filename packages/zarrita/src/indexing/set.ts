@@ -5,7 +5,14 @@ import { type Array, getContext } from "../hierarchy.js";
 import type { Chunk, DataType, Scalar, TypedArray } from "../metadata.js";
 import { resolveSignal } from "../util.js";
 import { BasicIndexer, type IndexerProjection } from "./indexer.js";
-import type { Indices, Prepare, SetFromChunk, SetOptions, SetScalar, Slice } from "./types.js";
+import type {
+  Indices,
+  Prepare,
+  SetFromChunk,
+  SetOptions,
+  SetScalar,
+  Slice,
+} from "./types.js";
 import { createQueue } from "./util.js";
 
 function flipIndexerProjection(m: IndexerProjection) {
@@ -39,7 +46,9 @@ export async function set<Dtype extends DataType, Arr extends Chunk<Dtype>>(
   if (arr.shape.length === 0) {
     const chunkData = new context.TypedArray(1);
     if (typeof value === "object") {
-      throw new InvalidSelectionError("Cannot set a scalar array with a non-scalar value.");
+      throw new InvalidSelectionError(
+        "Cannot set a scalar array with a non-scalar value.",
+      );
     }
     // @ts-expect-error - Value is a scalar
     chunkData.fill(value);
@@ -85,7 +94,11 @@ export async function set<Dtype extends DataType, Arr extends Chunk<Dtype>>(
         // to access the exisiting chunk data
         if (typeof value === "object") {
           // Otherwise data just contiguous TypedArray
-          const chunk = setter.prepare(chunkData, chunkShape.slice(), chunkStride.slice());
+          const chunk = setter.prepare(
+            chunkData,
+            chunkShape.slice(),
+            chunkStride.slice(),
+          );
           // @ts-expect-error - Value is not a scalar
           setter.setFromChunk(chunk, value, flipped);
         } else {
@@ -96,7 +109,11 @@ export async function set<Dtype extends DataType, Arr extends Chunk<Dtype>>(
         // partially replace the contents of this chunk
         chunkData = await arr.getChunk(chunkCoords).then(({ data }) => data);
 
-        const chunk = setter.prepare(chunkData, chunkShape.slice(), chunkStride.slice());
+        const chunk = setter.prepare(
+          chunkData,
+          chunkShape.slice(),
+          chunkStride.slice(),
+        );
 
         // Modify chunk data
         if (typeof value === "object") {

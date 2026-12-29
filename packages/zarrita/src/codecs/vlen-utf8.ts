@@ -25,7 +25,9 @@ export class VLenUTF8 {
     for (let i = 0; i < data.length; i++) {
       let itemLength = view.getUint32(pos, true);
       pos += 4;
-      data[i] = decoder.decode((bytes.buffer as ArrayBuffer).slice(pos, pos + itemLength));
+      data[i] = decoder.decode(
+        (bytes.buffer as ArrayBuffer).slice(pos, pos + itemLength),
+      );
       pos += itemLength;
     }
     return { data, shape: this.#shape, stride: this.#strides };

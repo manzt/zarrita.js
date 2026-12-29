@@ -24,7 +24,11 @@ export interface AsyncReadable {
 }
 export interface SyncReadable {
   get(key: AbsolutePath, opts?: GetOptions): Uint8Array | undefined;
-  getRange?(key: AbsolutePath, range: RangeQuery, opts?: GetOptions): Uint8Array | undefined;
+  getRange?(
+    key: AbsolutePath,
+    range: RangeQuery,
+    opts?: GetOptions,
+  ): Uint8Array | undefined;
 }
 
 export type Writable = AsyncWritable | SyncWritable;

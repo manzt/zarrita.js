@@ -89,7 +89,10 @@ export function getCtr<D extends DataType>(dataType: D): TypedArrayConstructor<D
   if (match) {
     let [, kind, chars] = match;
     // @ts-expect-error
-    return (kind === "U" ? UnicodeStringArray : ByteStringArray).bind(null, Number(chars));
+    return (kind === "U" ? UnicodeStringArray : ByteStringArray).bind(
+      null,
+      Number(chars),
+    );
   }
   // Handle v3 variable-length string type
   if (dataType === "string") {
@@ -185,7 +188,8 @@ function coerceDtype(
       f2: "float16",
       f4: "float32",
       f8: "float64",
-    }[rest] ?? (rest.startsWith("S") || rest.startsWith("U") ? `v2:${rest}` : undefined);
+    }[rest] ??
+    (rest.startsWith("S") || rest.startsWith("U") ? `v2:${rest}` : undefined);
   if (!dataType) {
     throw new InvalidMetadataError(`Unsupported or unknown dtype: ${dtype}`);
   }
@@ -238,7 +242,10 @@ export function v2ToV3ArrayMetadata(
     //   (enc / scale + offset).astype(dtype)
     // where `dtype` is the logical (decoded) data type the user sees and
     // `astype` is the quantized on-disk data type.
-    if (filter.id === "fixedscaleoffset" || filter.id === "numcodecs.fixedscaleoffset") {
+    if (
+      filter.id === "fixedscaleoffset" ||
+      filter.id === "numcodecs.fixedscaleoffset"
+    ) {
       if (!isFixedScaleOffsetConfig(filter)) {
         throw new InvalidMetadataError(
           `Invalid fixedscaleoffset filter: ${JSON.stringify(filter)}`,
@@ -330,7 +337,13 @@ export function v2ToV3GroupMetadata(
   };
 }
 
-export type DataTypeQuery = DataType | "boolean" | "number" | "bigint" | "object" | "string";
+export type DataTypeQuery =
+  | DataType
+  | "boolean"
+  | "number"
+  | "bigint"
+  | "object"
+  | "string";
 
 export type NarrowDataType<
   Dtype extends DataType,
@@ -362,7 +375,8 @@ export function isDataType<Query extends DataTypeQuery>(
   }
   let isBoolean = dtype === "bool";
   if (query === "boolean") return isBoolean;
-  let isString = dtype.startsWith("v2:U") || dtype.startsWith("v2:S") || dtype === "string";
+  let isString =
+    dtype.startsWith("v2:U") || dtype.startsWith("v2:S") || dtype === "string";
   if (query === "string") return isString;
   let isBigint = dtype === "int64" || dtype === "uint64";
   if (query === "bigint") return isBigint;
@@ -484,7 +498,10 @@ export function rethrowUnless<E extends ReadonlyArray<ErrorConstructor>>(
  * @param msg - The optional message to display if the assertion fails.
  * @throws an {@link Error} if `expression` is not truthy.
  */
-export function assert(expression: unknown, msg: string | undefined = ""): asserts expression {
+export function assert(
+  expression: unknown,
+  msg: string | undefined = "",
+): asserts expression {
   if (!expression) {
     throw new Error(msg);
   }

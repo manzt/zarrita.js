@@ -68,7 +68,10 @@ export class HTTPRangeReader implements Reader {
         ...this.#overrides,
         method: "HEAD",
       });
-      assert(req.ok, `failed http request ${this.url}, status: ${req.status}: ${req.statusText}`);
+      assert(
+        req.ok,
+        `failed http request ${this.url}, status: ${req.status}: ${req.statusText}`,
+      );
       this.length = Number(req.headers.get("content-length"));
       if (Number.isNaN(this.length)) {
         throw Error("could not get length");
@@ -127,7 +130,10 @@ class ZipFileStore<R extends Reader = Reader> implements AsyncReadable {
     return new Uint8Array(await entry.arrayBuffer());
   }
 
-  async getRange(key: AbsolutePath, range: RangeQuery): Promise<Uint8Array | undefined> {
+  async getRange(
+    key: AbsolutePath,
+    range: RangeQuery,
+  ): Promise<Uint8Array | undefined> {
     const entry = (await this.info).entries[stripPrefix(key)];
     if (!entry) return undefined;
 
@@ -170,7 +176,10 @@ class ZipFileStore<R extends Reader = Reader> implements AsyncReadable {
     return new ZipFileStore(new HTTPRangeReader(href, opts), opts);
   }
 
-  static fromBlob(blob: Blob, opts: ZipFileStoreOptions = {}): ZipFileStore<BlobReader> {
+  static fromBlob(
+    blob: Blob,
+    opts: ZipFileStoreOptions = {},
+  ): ZipFileStore<BlobReader> {
     return new ZipFileStore(new BlobReader(blob), opts);
   }
 }

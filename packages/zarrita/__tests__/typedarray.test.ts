@@ -298,7 +298,11 @@ describe("UnicodeStringArray", () => {
         arr.byteOffset,
         arr.byteLength / Int32Array.BYTES_PER_ELEMENT,
       ),
-      encoded_sub_view: new Int32Array(arr.buffer, arr.byteOffset + arr.BYTES_PER_ELEMENT, chars),
+      encoded_sub_view: new Int32Array(
+        arr.buffer,
+        arr.byteOffset + arr.BYTES_PER_ELEMENT,
+        chars,
+      ),
     }).toStrictEqual({
       length: data.length,
       BYTES_PER_ELEMENT: chars * Int32Array.BYTES_PER_ELEMENT,

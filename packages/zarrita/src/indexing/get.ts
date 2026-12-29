@@ -2,7 +2,11 @@ import type { Readable } from "@zarrita/storage";
 
 import { type Array, getContext } from "../hierarchy.js";
 import type { Chunk, DataType, Scalar, TypedArray } from "../metadata.js";
-import { assertSharedArrayBufferAvailable, createBuffer, resolveSignal } from "../util.js";
+import {
+  assertSharedArrayBufferAvailable,
+  createBuffer,
+  resolveSignal,
+} from "../util.js";
 import { BasicIndexer } from "./indexer.js";
 import type { GetOptions, Prepare, SetFromChunk, SetScalar, Slice } from "./types.js";
 import { createQueue } from "./util.js";
@@ -25,7 +29,9 @@ export async function get<
     setScalar: SetScalar<D, Arr>;
     setFromChunk: SetFromChunk<D, Arr>;
   },
-): Promise<null extends Sel[number] ? Arr : Slice extends Sel[number] ? Arr : Scalar<D>> {
+): Promise<
+  null extends Sel[number] ? Arr : Slice extends Sel[number] ? Arr : Scalar<D>
+> {
   if (opts.useSharedArrayBuffer) {
     assertSharedArrayBufferAvailable();
   }

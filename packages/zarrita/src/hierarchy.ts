@@ -35,7 +35,9 @@ export class Location<Store> {
   resolve(path: string): Location<Store> {
     // reuse URL resolution logic built into the browser
     // handles relative paths, absolute paths, etc.
-    let root = new URL(`file://${this.path.endsWith("/") ? this.path : `${this.path}/`}`);
+    let root = new URL(
+      `file://${this.path.endsWith("/") ? this.path : `${this.path}/`}`,
+    );
     return new Location(
       this.store,
       decodeURIComponent(new URL(path, root).pathname) as AbsolutePath,
@@ -89,7 +91,9 @@ function makeStrideGetter(
     // the output keeps the array's native order rather than silently
     // reverting to C-contiguous. See #427.
     let order =
-      globalThis.Array.isArray(nativeOrder) && axes ? projectOrder(nativeOrder, axes) : nativeOrder;
+      globalThis.Array.isArray(nativeOrder) && axes
+        ? projectOrder(nativeOrder, axes)
+        : nativeOrder;
     return getStrides(shape, order);
   };
 }
@@ -172,7 +176,10 @@ interface ArrayContext<D extends DataType> {
   /** The fill value for this array. */
   fillValue: Scalar<D> | null;
   /** A function to get the bytes for a given chunk. */
-  getChunkBytes(chunkCoords: number[], options?: GetOptions): Promise<Uint8Array | undefined>;
+  getChunkBytes(
+    chunkCoords: number[],
+    options?: GetOptions,
+  ): Promise<Uint8Array | undefined>;
   /** The chunk shape for this array. */
   chunkShape: number[];
 }

@@ -26,7 +26,9 @@ describe("FileSystemStore", () => {
   it("reads a file", async () => {
     const store = new FileSystemStore(store_path);
     await fs.writeFile(path.join(store_path, "foo-read"), "bar");
-    expect(await store.get("/foo-read").then((buf) => new TextDecoder().decode(buf))).toBe("bar");
+    expect(
+      await store.get("/foo-read").then((buf) => new TextDecoder().decode(buf)),
+    ).toBe("bar");
   });
   it("returns undefined for a non-existent file", async () => {
     const store = new FileSystemStore(store_path);

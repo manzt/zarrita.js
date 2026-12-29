@@ -56,8 +56,9 @@ import QuickLRU from "quick-lru";
 
 let cache = new QuickLRU<string, Uint8Array | undefined>({ maxSize: 256 });
 
-let store = await zarr.extendStore(new zarr.FetchStore("https://example.com/data.zarr"), (s) =>
-  zarr.withByteCaching(s, { cache }),
+let store = await zarr.extendStore(
+  new zarr.FetchStore("https://example.com/data.zarr"),
+  (s) => zarr.withByteCaching(s, { cache }),
 );
 
 cache.clear(); // direct control via the user-owned reference
@@ -68,13 +69,17 @@ files and skip chunk data, pass your own `keyFor` function. It returns a
 string to cache the result under, or `undefined` to skip caching that call:
 
 ```ts
-let store = await zarr.extendStore(new zarr.FetchStore("https://example.com/data.zarr"), (s) =>
-  zarr.withByteCaching(s, {
-    keyFor(path, range) {
-      if (range !== undefined) return undefined;
-      return /\/(zarr\.json|\.zarray|\.zattrs|\.zgroup)$/.test(path) ? path : undefined;
-    },
-  }),
+let store = await zarr.extendStore(
+  new zarr.FetchStore("https://example.com/data.zarr"),
+  (s) =>
+    zarr.withByteCaching(s, {
+      keyFor(path, range) {
+        if (range !== undefined) return undefined;
+        return /\/(zarr\.json|\.zarray|\.zattrs|\.zgroup)$/.test(path)
+          ? path
+          : undefined;
+      },
+    }),
 );
 ```
 
@@ -170,12 +175,14 @@ For your own extensions, prefer in order:
 **Externalized state.** A logging wrapper has nothing of its own to hold:
 
 ```ts
-const withLogging = zarr.defineStoreExtension((store, opts: { log: (msg: string) => void }) => ({
-  async get(key, options) {
-    opts.log(`get ${key}`);
-    return store.get(key, options);
-  },
-}));
+const withLogging = zarr.defineStoreExtension(
+  (store, opts: { log: (msg: string) => void }) => ({
+    async get(key, options) {
+      opts.log(`get ${key}`);
+      return store.get(key, options);
+    },
+  }),
+);
 ```
 
 The caller owns the `log` function. Nothing on the store.
@@ -301,7 +308,9 @@ const hdf5VirtualZarr = zarr.defineStoreExtension((inner, opts: { root: string }
   };
 });
 
-let store = await zarr.extendStore(raw, (s) => hdf5VirtualZarr(s, { root: "/my_image" }));
+let store = await zarr.extendStore(raw, (s) =>
+  hdf5VirtualZarr(s, { root: "/my_image" }),
+);
 
 // Downstream code knows nothing about the adapter; it just opens and reads.
 let arr = await zarr.open(store, { kind: "array", path: "/my_image" });

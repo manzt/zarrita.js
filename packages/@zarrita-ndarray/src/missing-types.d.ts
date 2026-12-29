@@ -56,7 +56,9 @@ declare module "ndarray" {
       | Float32Array
       | Float64Array;
 
-    type Value<D extends Data> = D extends GenericArray<infer T> | Record<number, infer T>
+    type Value<D extends Data> = D extends
+      | GenericArray<infer T>
+      | Record<number, infer T>
       ? T
       : never;
 

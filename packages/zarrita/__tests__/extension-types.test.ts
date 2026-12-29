@@ -13,14 +13,20 @@ describe("extendStore", () => {
   });
 
   test("direct form in pipeline", () => {
-    let store = zarr.extendStore(new zarr.FetchStore(""), (s) => zarr.withRangeCoalescing(s));
-    expectType(store).toMatchInlineSnapshot(`Required<AsyncReadable> & { url: string | URL }`);
+    let store = zarr.extendStore(new zarr.FetchStore(""), (s) =>
+      zarr.withRangeCoalescing(s),
+    );
+    expectType(store).toMatchInlineSnapshot(
+      `Required<AsyncReadable> & { url: string | URL }`,
+    );
   });
 
   test("no-config extension can be passed uncalled", () => {
     function check() {
-      return zarr.extendStore(new zarr.FetchStore(""), zarr.withConsolidatedMetadata, (s) =>
-        zarr.withRangeCoalescing(s),
+      return zarr.extendStore(
+        new zarr.FetchStore(""),
+        zarr.withConsolidatedMetadata,
+        (s) => zarr.withRangeCoalescing(s),
       );
     }
     expectType(check).toMatchInlineSnapshot(`
@@ -36,19 +42,26 @@ describe("extendStore", () => {
 
 describe("defineStoreExtension", () => {
   test("simple: extensions appear, store methods preserved", () => {
-    let withCustom = defineStoreExtension((store: AsyncReadable, _opts: { flag: boolean }) => {
-      return {
-        async get(key: AbsolutePath) {
-          return store.get(key);
-        },
-        hello(): string {
-          return "world";
-        },
-      };
-    });
+    let withCustom = defineStoreExtension(
+      (store: AsyncReadable, _opts: { flag: boolean }) => {
+        return {
+          async get(key: AbsolutePath) {
+            return store.get(key);
+          },
+          hello(): string {
+            return "world";
+          },
+        };
+      },
+    );
     let store = withCustom(new zarr.FetchStore(""), { flag: true });
     expectType(store).toMatchInlineSnapshot(
-      `Required<AsyncReadable> & { url: string | URL; hello: () => string }`,
+      `
+      Required<AsyncReadable> & {
+        url: string | URL;
+        hello: () => string;
+      }
+    `,
     );
   });
 
@@ -101,7 +114,9 @@ describe("defineStoreExtension", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response(null, { status: 404 }));
     try {
-      let store = await withCustom(new zarr.FetchStore("http://example.invalid/"), { flag: true });
+      let store = await withCustom(new zarr.FetchStore("http://example.invalid/"), {
+        flag: true,
+      });
       await store.get("/path");
       expect(someInitializerFunction).toHaveBeenCalledTimes(1);
     } finally {

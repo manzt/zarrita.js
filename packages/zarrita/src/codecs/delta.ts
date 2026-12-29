@@ -53,7 +53,9 @@ export class DeltaCodec<D extends DeltaCompatibleType> {
     meta: { dataType: D },
   ): DeltaCodec<D> {
     if (!SUPPORTED.has(meta.dataType)) {
-      throw new InvalidMetadataError(`Delta codec does not support data type: ${meta.dataType}`);
+      throw new InvalidMetadataError(
+        `Delta codec does not support data type: ${meta.dataType}`,
+      );
     }
     return new DeltaCodec(getCtr(meta.dataType));
   }

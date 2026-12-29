@@ -16,10 +16,12 @@ class FileSystemStore implements AsyncMutable {
   async get(key: AbsolutePath, opts: GetOptions = {}): Promise<Uint8Array | undefined> {
     opts.signal?.throwIfAborted();
     let fp = path.join(this.root, stripPrefix(key));
-    return fs.promises.readFile(fp, { signal: opts.signal }).catch((err: NodeJS.ErrnoException) => {
-      if (err.code === "ENOENT") return undefined;
-      throw err;
-    });
+    return fs.promises
+      .readFile(fp, { signal: opts.signal })
+      .catch((err: NodeJS.ErrnoException) => {
+        if (err.code === "ENOENT") return undefined;
+        throw err;
+      });
   }
 
   async getRange(
@@ -35,7 +37,12 @@ class FileSystemStore implements AsyncMutable {
       if ("suffixLength" in range) {
         let stats = await filehandle.stat();
         let data = Buffer.alloc(range.suffixLength);
-        await filehandle.read(data, 0, range.suffixLength, stats.size - range.suffixLength);
+        await filehandle.read(
+          data,
+          0,
+          range.suffixLength,
+          stats.size - range.suffixLength,
+        );
         opts.signal?.throwIfAborted();
         return data;
       }
