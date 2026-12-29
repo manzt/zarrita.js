@@ -1,4 +1,4 @@
-import { Buffer } from "node:buffer";
+import type { Buffer } from "node:buffer";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -15,6 +15,12 @@ function isErrorNoEntry(err: unknown): err is { code: "ENOENT" } {
 	return isObject && "code" in err && err.code === "ENOENT";
 }
 
+// `Buffer` overrides `slice` to return a view instead of a copy, so callers
+// that slice to get their own bytes would still share memory with the store's.
+function toUint8Array(buffer: Buffer): Uint8Array {
+	return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+}
+
 class FileSystemStore implements AsyncMutable {
 	constructor(public root: string) {}
 
@@ -26,6 +32,7 @@ class FileSystemStore implements AsyncMutable {
 		let fp = path.join(this.root, stripPrefix(key));
 		return fs.promises
 			.readFile(fp, { signal: opts.signal })
+			.then(toUint8Array)
 			.catch((err: NodeJS.ErrnoException) => {
 				if (err.code === "ENOENT") return undefined;
 				throw err;
@@ -44,7 +51,7 @@ class FileSystemStore implements AsyncMutable {
 			filehandle = await fs.promises.open(fp, "r");
 			if ("suffixLength" in range) {
 				let stats = await filehandle.stat();
-				let data = Buffer.alloc(range.suffixLength);
+				let data = new Uint8Array(range.suffixLength);
 				await filehandle.read(
 					data,
 					0,
@@ -54,7 +61,7 @@ class FileSystemStore implements AsyncMutable {
 				opts.signal?.throwIfAborted();
 				return data;
 			}
-			let data = Buffer.alloc(range.length);
+			let data = new Uint8Array(range.length);
 			await filehandle.read(data, 0, range.length, range.offset);
 			opts.signal?.throwIfAborted();
 			return data;
