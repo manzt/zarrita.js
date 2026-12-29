@@ -160,7 +160,11 @@ describe("zarr.open auto-apply of store arrayExtensions", () => {
     let storeExtB = zarr.defineStoreExtension(() => ({
       arrayExtensions: [(a) => withB(a)],
     }));
-    let store = zarr.extendStore(new FileSystemStore(fixturesRoot), storeExtA, storeExtB);
+    let store = zarr.extendStore(
+      new FileSystemStore(fixturesRoot),
+      storeExtA,
+      storeExtB,
+    );
     // Merged list is visible as a plain field on the composed store.
     expect((store as { arrayExtensions?: unknown[] }).arrayExtensions).toHaveLength(2);
     let arr = await zarr.open.v3(zarr.root(store).resolve("1d.chunked.i2"), {

@@ -10,7 +10,10 @@ import { range } from "../../src/indexing/util.js";
 
 let __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
-async function get_v2(abs_path: string, ...args: unknown[]): Promise<zarr.Chunk<zarr.DataType>> {
+async function get_v2(
+  abs_path: string,
+  ...args: unknown[]
+): Promise<zarr.Chunk<zarr.DataType>> {
   let root = path.resolve(__dirname, "../../../../fixtures/v2/data.zarr");
   let store = zarr.root(new FileSystemStore(root));
   let arr = await zarr.open.v2(store.resolve(abs_path), { kind: "array" });
@@ -526,7 +529,10 @@ describe("get v2", () => {
   });
 });
 
-async function get_v3(abs_path: string, ...args: unknown[]): Promise<zarr.Chunk<zarr.DataType>> {
+async function get_v3(
+  abs_path: string,
+  ...args: unknown[]
+): Promise<zarr.Chunk<zarr.DataType>> {
   let root = path.resolve(__dirname, "../../../../fixtures/v3/data.zarr");
   let store = zarr.root(new FileSystemStore(root));
   let arr = await zarr.open.v3(store.resolve(abs_path), { kind: "array" });
@@ -586,7 +592,12 @@ describe("get v3", () => {
   it("1d.contiguous.b1", async () => {
     let res = await get_v3("/1d.contiguous.b1");
     expect(res.data).toBeInstanceOf(zarr.BoolArray);
-    expect(Array.from(res.data as zarr.BoolArray)).toStrictEqual([true, false, true, false]);
+    expect(Array.from(res.data as zarr.BoolArray)).toStrictEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
     expect(res.shape).toStrictEqual([4]);
   });
 

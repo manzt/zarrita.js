@@ -183,13 +183,16 @@ in the same group, the signals are merged so the shared fetch aborts as
 soon as any caller aborts.
 
 ```js
-let store = zarr.withRangeCoalescing(new zarr.FetchStore("https://localhost:8080/data.zarr"), {
-  coalesceSize: 65_536, // merge ranges within 64 KB of each other
-  onFlush(report) {
-    // { path, groupCount, requestCount, bytesFetched }
-    console.log(report);
+let store = zarr.withRangeCoalescing(
+  new zarr.FetchStore("https://localhost:8080/data.zarr"),
+  {
+    coalesceSize: 65_536, // merge ranges within 64 KB of each other
+    onFlush(report) {
+      // { path, groupCount, requestCount, bytesFetched }
+      console.log(report);
+    },
   },
-});
+);
 ```
 
 `withByteCaching` is policy-agnostic: by default it caches every `get()`

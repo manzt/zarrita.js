@@ -224,9 +224,9 @@ describe("FetchStore", () => {
           return fetch(new Request(request, { headers }));
         },
       });
-      await expect(store.getRange("/zarr.json", { offset: 4, length: 50 })).rejects.toThrow(
-        /ignored the Range header/,
-      );
+      await expect(
+        store.getRange("/zarr.json", { offset: 4, length: 50 }),
+      ).rejects.toThrow(/ignored the Range header/);
       await expect(store.getRange("/zarr.json", { suffixLength: 50 })).rejects.toThrow(
         /ignored the Range header/,
       );
@@ -242,9 +242,9 @@ describe("FetchStore", () => {
           });
         },
       });
-      await expect(store.getRange("/zarr.json", { offset: 0, length: 100 })).rejects.toThrow(
-        /ignored the Range header/,
-      );
+      await expect(
+        store.getRange("/zarr.json", { offset: 0, length: 100 }),
+      ).rejects.toThrow(/ignored the Range header/);
       // a ReadableStream pulls once up front to fill its queue
       expect(pulled.bytes).toBeLessThanOrEqual(64);
     });
@@ -256,9 +256,9 @@ describe("FetchStore", () => {
           return new Response(stream, { status: 200 });
         },
       });
-      await expect(store.getRange("/zarr.json", { offset: 0, length: 100 })).rejects.toThrow(
-        /ignored the Range header/,
-      );
+      await expect(
+        store.getRange("/zarr.json", { offset: 0, length: 100 }),
+      ).rejects.toThrow(/ignored the Range header/);
       expect(pulled.bytes).toBeLessThanOrEqual(100 + 2 * 64);
     });
 
@@ -403,7 +403,9 @@ describe("FetchStore", () => {
           throw transformed.signal.reason;
         },
       });
-      await expect(store.get("/zarr.json", { signal: controller.signal })).rejects.toThrow();
+      await expect(
+        store.get("/zarr.json", { signal: controller.signal }),
+      ).rejects.toThrow();
     });
   });
 });

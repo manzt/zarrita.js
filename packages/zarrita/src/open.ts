@@ -50,7 +50,8 @@ async function openFallback<T>(err: unknown, fallback: () => Promise<T>): Promis
   try {
     return await fallback();
   } catch (fallbackErr) {
-    if (err instanceof InvalidMetadataError && fallbackErr instanceof NotFoundError) throw err;
+    if (err instanceof InvalidMetadataError && fallbackErr instanceof NotFoundError)
+      throw err;
     throw fallbackErr;
   }
 }
@@ -86,7 +87,10 @@ export function versionOrder(store: Readable): [Version, Version] {
   return lastVersion.get(store) === "v2" ? ["v2", "v3"] : ["v3", "v2"];
 }
 
-async function loadAttrs(location: Location<Readable>, signal?: AbortSignal): Promise<Attributes> {
+async function loadAttrs(
+  location: Location<Readable>,
+  signal?: AbortSignal,
+): Promise<Attributes> {
   let metaBytes = await location.store.get(location.resolve(".zattrs").path, {
     signal,
   });
@@ -149,7 +153,11 @@ async function openArrayV2<Store extends Readable>(
     throw new NotFoundError("v2 array", { path });
   }
   return maybeExtend(
-    new Array(location.store, location.path, v2ToV3ArrayMetadata(jsonDecodeObject(meta), attrs)),
+    new Array(
+      location.store,
+      location.path,
+      v2ToV3ArrayMetadata(jsonDecodeObject(meta), attrs),
+    ),
   );
 }
 

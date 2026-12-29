@@ -22,13 +22,19 @@ export class BoolArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
   constructor(size: number);
   constructor(arr: Iterable<boolean>);
   constructor(buffer: TArrayBuffer, byteOffset?: number, length?: number);
-  constructor(x: number | Iterable<boolean> | TArrayBuffer, byteOffset?: number, length?: number) {
+  constructor(
+    x: number | Iterable<boolean> | TArrayBuffer,
+    byteOffset?: number,
+    length?: number,
+  ) {
     if (typeof x === "number") {
       this.#bytes = new Uint8Array(x) as Uint8Array<TArrayBuffer>;
     } else if (isArrayBufferLike(x)) {
       this.#bytes = new Uint8Array(x, byteOffset, length) as Uint8Array<TArrayBuffer>;
     } else {
-      this.#bytes = new Uint8Array(Array.from(x, (v) => (v ? 1 : 0))) as Uint8Array<TArrayBuffer>;
+      this.#bytes = new Uint8Array(
+        Array.from(x, (v) => (v ? 1 : 0)),
+      ) as Uint8Array<TArrayBuffer>;
     }
   }
 
@@ -83,7 +89,12 @@ export class ByteStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferL
   #encoder: TextEncoder;
 
   constructor(chars: number, size: number);
-  constructor(chars: number, buffer: TArrayBuffer, byteOffset?: number, length?: number);
+  constructor(
+    chars: number,
+    buffer: TArrayBuffer,
+    byteOffset?: number,
+    length?: number,
+  );
   constructor(chars: number, arr: Iterable<string>);
   constructor(
     chars: number,
@@ -128,12 +139,20 @@ export class ByteStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferL
   }
 
   get(idx: number): string {
-    const view = new Uint8Array(this.buffer, this.byteOffset + this.chars * idx, this.chars);
+    const view = new Uint8Array(
+      this.buffer,
+      this.byteOffset + this.chars * idx,
+      this.chars,
+    );
     return new TextDecoder().decode(view).replaceAll("\0", "");
   }
 
   set(idx: number, value: string): void {
-    const view = new Uint8Array(this.buffer, this.byteOffset + this.chars * idx, this.chars);
+    const view = new Uint8Array(
+      this.buffer,
+      this.byteOffset + this.chars * idx,
+      this.chars,
+    );
     view.fill(0); // clear current
     view.set(this.#encoder.encode(value));
   }
@@ -157,12 +176,19 @@ export class ByteStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferL
  *
  * Encoded as UTF-32 code points.
  */
-export class UnicodeStringArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
+export class UnicodeStringArray<
+  TArrayBuffer extends ArrayBufferLike = ArrayBufferLike,
+> {
   #data: Int32Array<TArrayBuffer>;
   chars: number;
 
   constructor(chars: number, size: number);
-  constructor(chars: number, buffer: TArrayBuffer, byteOffset?: number, length?: number);
+  constructor(
+    chars: number,
+    buffer: TArrayBuffer,
+    byteOffset?: number,
+    length?: number,
+  );
   constructor(chars: number, arr: Iterable<string>);
   constructor(
     chars: number,
@@ -268,7 +294,10 @@ type StructLayout = {
   words: [offset: number, width: number, count: number][];
 };
 
-const NUMBER_FIELDS: Record<string, [size: number, get: keyof DataView, set: keyof DataView]> = {
+const NUMBER_FIELDS: Record<
+  string,
+  [size: number, get: keyof DataView, set: keyof DataView]
+> = {
   int8: [1, "getInt8", "setInt8"],
   uint8: [1, "getUint8", "setUint8"],
   int16: [2, "getInt16", "setInt16"],
@@ -334,7 +363,10 @@ function fieldLayout(
           return result;
         },
         set(view, at, value) {
-          let points = Array.from(String(value as string), (c) => c.codePointAt(0) ?? 0);
+          let points = Array.from(
+            String(value as string),
+            (c) => c.codePointAt(0) ?? 0,
+          );
           for (let i = 0; i < chars; i++) {
             view.setUint32(at + 4 * i, points[i] ?? 0, true);
           }
@@ -352,7 +384,9 @@ function fieldLayout(
         set(view, at, value) {
           let bytes = new Uint8Array(view.buffer, view.byteOffset + at, size);
           bytes.fill(0);
-          bytes.set(new TextEncoder().encode(String(value as string)).subarray(0, size));
+          bytes.set(
+            new TextEncoder().encode(String(value as string)).subarray(0, size),
+          );
         },
       };
     }
@@ -372,7 +406,9 @@ function structLayout(dataType: Struct): StructLayout {
   let offset = 0;
   for (let { name, data_type } of declared) {
     if (fields.some((field) => field.name === name)) {
-      throw new InvalidMetadataError(`Struct field names must be unique: ${JSON.stringify(name)}`);
+      throw new InvalidMetadataError(
+        `Struct field names must be unique: ${JSON.stringify(name)}`,
+      );
     }
     let field = fieldLayout(data_type);
     for (let [at, width, count] of field.words) {
@@ -398,7 +434,12 @@ function getRecord(layout: StructLayout, view: DataView, at: number) {
   return record;
 }
 
-function setRecord(layout: StructLayout, view: DataView, at: number, value: StructScalar) {
+function setRecord(
+  layout: StructLayout,
+  view: DataView,
+  at: number,
+  value: StructScalar,
+) {
   for (let field of layout.fields) {
     if (!(field.name in value)) {
       throw new TypeError(`Missing struct field: ${field.name}`);
@@ -440,7 +481,12 @@ export class StructArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike>
   #view: DataView<TArrayBuffer>;
 
   constructor(dtype: Struct, size: number);
-  constructor(dtype: Struct, buffer: TArrayBuffer, byteOffset?: number, length?: number);
+  constructor(
+    dtype: Struct,
+    buffer: TArrayBuffer,
+    byteOffset?: number,
+    length?: number,
+  );
   constructor(dtype: Struct, arr: Iterable<StructScalar>);
   constructor(
     dtype: Struct,
@@ -461,7 +507,11 @@ export class StructArray<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike>
       values = Array.from(x);
       this.#bytes = new Uint8Array(values.length * size) as Uint8Array<TArrayBuffer>;
     }
-    this.#view = new DataView(this.#bytes.buffer, this.#bytes.byteOffset, this.#bytes.byteLength);
+    this.#view = new DataView(
+      this.#bytes.buffer,
+      this.#bytes.byteOffset,
+      this.#bytes.byteLength,
+    );
     for (let i = 0; i < values.length; i++) {
       this.set(i, values[i]);
     }

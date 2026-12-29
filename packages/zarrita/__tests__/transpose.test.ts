@@ -71,7 +71,9 @@ describe("transpose codec", () => {
         { name: "bytes", configuration: { endian: "little" } },
       ]);
       let whole = await zarr.get(arr, null);
-      expect(toLogical(whole), JSON.stringify(order)).toEqual([...globalThis.Array(64).keys()]);
+      expect(toLogical(whole), JSON.stringify(order)).toEqual([
+        ...globalThis.Array(64).keys(),
+      ]);
     }
   });
 

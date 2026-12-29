@@ -59,7 +59,9 @@ test("Read and write array data - builtin", async () => {
 
   res = await get(a, [1, null]);
   expect(res.shape).toStrictEqual([10]);
-  expect(res.data).toStrictEqual(new Int32Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]));
+  expect(res.data).toStrictEqual(
+    new Int32Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]),
+  );
 
   res = await get(a, [null, slice(0, 7)]);
   expect(res.shape).toStrictEqual([5, 7]);
@@ -112,5 +114,7 @@ test("Read and write array data - builtin", async () => {
 
   expected.fill(1, 0, 5);
   await set(b, [slice(5)], 1);
-  expect((await get(b, [slice(10)])).data).toStrictEqual(new Float64Array(10).fill(1, 0, 5));
+  expect((await get(b, [slice(10)])).data).toStrictEqual(
+    new Float64Array(10).fill(1, 0, 5),
+  );
 });

@@ -305,7 +305,11 @@ describe("UnicodeStringArray", () => {
         arr.byteOffset,
         arr.byteLength / Int32Array.BYTES_PER_ELEMENT,
       ),
-      encoded_sub_view: new Int32Array(arr.buffer, arr.byteOffset + arr.BYTES_PER_ELEMENT, chars),
+      encoded_sub_view: new Int32Array(
+        arr.buffer,
+        arr.byteOffset + arr.BYTES_PER_ELEMENT,
+        chars,
+      ),
     }).toStrictEqual({
       length: data.length,
       BYTES_PER_ELEMENT: chars * Int32Array.BYTES_PER_ELEMENT,
@@ -420,7 +424,9 @@ describe("StructArray", () => {
     expect(arr.get(1)).toStrictEqual({ id: 5, flags: 0, value: 2 });
     expect(arr.get(2)).toStrictEqual({ id: 4, flags: 1, value: -1 });
     // A record needs every field.
-    expect(() => arr.set(0, { id: 1, flags: 1 })).toThrow("Missing struct field: value");
+    expect(() => arr.set(0, { id: 1, flags: 1 })).toThrow(
+      "Missing struct field: value",
+    );
   });
 
   test("every kind of field, and a nested struct", () => {
@@ -496,10 +502,12 @@ describe("StructArray", () => {
   test("refuses metadata it cannot read", () => {
     let struct = (fields: unknown): Struct =>
       ({ name: "struct", configuration: { fields } }) as Struct;
-    expect(() => new StructArray(struct([]), 0)).toThrow("A struct data type needs fields");
-    expect(() => new StructArray(struct([{ name: "t", data_type: "string" }]), 0)).toThrow(
-      'Unknown or unsupported struct field data type: "string"',
+    expect(() => new StructArray(struct([]), 0)).toThrow(
+      "A struct data type needs fields",
     );
+    expect(
+      () => new StructArray(struct([{ name: "t", data_type: "string" }]), 0),
+    ).toThrow('Unknown or unsupported struct field data type: "string"');
     expect(
       () =>
         new StructArray(

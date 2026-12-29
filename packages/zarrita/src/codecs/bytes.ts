@@ -1,4 +1,9 @@
-import type { Chunk, CodecMetadata, DataType, TypedArrayConstructor } from "../metadata.js";
+import type {
+  Chunk,
+  CodecMetadata,
+  DataType,
+  TypedArrayConstructor,
+} from "../metadata.js";
 import { byteswapStructInplace } from "../typedarray.js";
 import { byteswapInplace, getCtr, getStrides } from "../util.js";
 
@@ -10,7 +15,9 @@ function systemIsLittleEndian(): boolean {
   return !(b[0] === 0x12);
 }
 
-function bytesPerElement<D extends DataType>(TypedArray: TypedArrayConstructor<D>): number {
+function bytesPerElement<D extends DataType>(
+  TypedArray: TypedArrayConstructor<D>,
+): number {
   if ("BYTES_PER_ELEMENT" in TypedArray) {
     return TypedArray.BYTES_PER_ELEMENT as number;
   }

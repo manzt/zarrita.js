@@ -70,6 +70,9 @@ export function mergeInit(storeOverrides: RequestInit, requestOverrides: Request
  * @param msg - The optional message to display if the assertion fails.
  * @throws an {@link Error} if `expression` is not truthy.
  */
-export function assert(expression: unknown, msg: string | undefined = ""): asserts expression {
+export function assert(
+  expression: unknown,
+  msg: string | undefined = "",
+): asserts expression {
   if (!expression) throw new Error(msg);
 }

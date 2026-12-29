@@ -103,7 +103,9 @@ function mergeArrayExtensions(
   overrides: Record<string | symbol, unknown>,
 ): Record<string | symbol, unknown> {
   let innerExts = (inner as AsyncReadable & FactoryResult).arrayExtensions;
-  let freshExts = overrides.arrayExtensions as ReadonlyArray<ArrayExtension> | undefined;
+  let freshExts = overrides.arrayExtensions as
+    | ReadonlyArray<ArrayExtension>
+    | undefined;
   if (!innerExts?.length) return overrides;
   if (!freshExts?.length) return { ...overrides, arrayExtensions: innerExts };
   return { ...overrides, arrayExtensions: [...innerExts, ...freshExts] };
@@ -132,7 +134,10 @@ function mergeArrayExtensions(
  * );
  * ```
  */
-export function defineStoreExtension<R extends FactoryResult | Promise<FactoryResult>, Opts = void>(
+export function defineStoreExtension<
+  R extends FactoryResult | Promise<FactoryResult>,
+  Opts = void,
+>(
   factory: (store: AsyncReadable, opts: Opts) => R,
 ): <S extends AsyncReadable>(store: S, opts?: Opts) => WrapperResult<R, S>;
 export function defineStoreExtension(

@@ -1,7 +1,10 @@
 import type { AbsolutePath, RangeQuery } from "@zarrita/storage";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { type FlushReport, withRangeCoalescing } from "../src/extension/range-coalescing.js";
+import {
+  type FlushReport,
+  withRangeCoalescing,
+} from "../src/extension/range-coalescing.js";
 
 /**
  * Create a fake store with controllable getRange.
@@ -238,7 +241,9 @@ describe("withRangeCoalescing", () => {
 
       expect(results[0].status).toBe("rejected");
       expect(results[1].status).toBe("rejected");
-      expect((results[0] as PromiseRejectedResult).reason.message).toBe("Network error");
+      expect((results[0] as PromiseRejectedResult).reason.message).toBe(
+        "Network error",
+      );
     });
   });
 
@@ -266,7 +271,9 @@ describe("withRangeCoalescing", () => {
 
       expect(results[0].status).toBe("rejected");
       expect(results[1].status).toBe("rejected");
-      expect((results[0] as PromiseRejectedResult).reason.message).toMatch(/Short read/);
+      expect((results[0] as PromiseRejectedResult).reason.message).toMatch(
+        /Short read/,
+      );
     });
   });
 
@@ -293,7 +300,11 @@ describe("withRangeCoalescing", () => {
       let inner = fakeStore();
       let store = withRangeCoalescing(inner);
       let ctl = new AbortController();
-      let first = store.getRange("/data/chunk", { offset: 0, length: 2 }, { signal: ctl.signal });
+      let first = store.getRange(
+        "/data/chunk",
+        { offset: 0, length: 2 },
+        { signal: ctl.signal },
+      );
       let range = { offset: 2, length: 2 };
       let second = store.getRange("/data/chunk", range);
       ctl.abort(new Error("cancel first"));
@@ -321,7 +332,11 @@ describe("withRangeCoalescing", () => {
       let store = withRangeCoalescing(inner);
       let a = new AbortController();
       let b = new AbortController();
-      let first = store.getRange("/data/chunk", { offset: 0, length: 100 }, { signal: a.signal });
+      let first = store.getRange(
+        "/data/chunk",
+        { offset: 0, length: 100 },
+        { signal: a.signal },
+      );
       let second = store.getRange(
         "/data/chunk",
         { offset: 100, length: 100 },
@@ -344,7 +359,11 @@ describe("withRangeCoalescing", () => {
       let b = new AbortController();
       let reads = Promise.allSettled([
         store.getRange("/data/chunk", { offset: 0, length: 100 }, { signal: a.signal }),
-        store.getRange("/data/chunk", { offset: 100, length: 100 }, { signal: b.signal }),
+        store.getRange(
+          "/data/chunk",
+          { offset: 100, length: 100 },
+          { signal: b.signal },
+        ),
       ]);
       await Promise.resolve();
       a.abort();
@@ -358,7 +377,11 @@ describe("withRangeCoalescing", () => {
       let inner = hangingStore();
       let store = withRangeCoalescing(inner);
       let a = new AbortController();
-      let first = store.getRange("/data/chunk", { offset: 0, length: 100 }, { signal: a.signal });
+      let first = store.getRange(
+        "/data/chunk",
+        { offset: 0, length: 100 },
+        { signal: a.signal },
+      );
       void store.getRange("/data/chunk", { offset: 100, length: 100 });
       await Promise.resolve();
       a.abort(new Error("a aborted"));

@@ -1,7 +1,13 @@
 import type { Mutable, Readable } from "@zarrita/storage";
 
 import type { Array } from "../hierarchy.js";
-import type { Chunk, DataType, Scalar, TypedArray, TypedArrayConstructor } from "../metadata.js";
+import type {
+  Chunk,
+  DataType,
+  Scalar,
+  TypedArray,
+  TypedArrayConstructor,
+} from "../metadata.js";
 import { get as get_with_setter } from "./get.js";
 import { set as set_with_setter } from "./set.js";
 import type { GetOptions, Indices, Projection, SetOptions, Slice } from "./types.js";
@@ -95,11 +101,19 @@ export const setter = {
   prepare<D extends DataType>(data: TypedArray<D>, shape: number[], stride: number[]) {
     return { data, shape, stride };
   },
-  setScalar<D extends DataType>(dest: Chunk<D>, sel: (number | Indices)[], value: Scalar<D>) {
+  setScalar<D extends DataType>(
+    dest: Chunk<D>,
+    sel: (number | Indices)[],
+    value: Scalar<D>,
+  ) {
     let view = compatChunk(dest);
     setScalarBinary(view, sel, compatScalar(dest, value), view.bytesPerElement);
   },
-  setFromChunk<D extends DataType>(dest: Chunk<D>, src: Chunk<D>, projections: Projection[]) {
+  setFromChunk<D extends DataType>(
+    dest: Chunk<D>,
+    src: Chunk<D>,
+    projections: Projection[],
+  ) {
     let view = compatChunk(dest);
     setFromChunkBinary(view, compatChunk(src), view.bytesPerElement, projections);
   },
@@ -114,7 +128,9 @@ export async function get<
   arr: Array<D, Store>,
   selection: Sel | null = null,
   opts: GetOptions = {},
-): Promise<null extends Sel[number] ? Chunk<D> : Slice extends Sel[number] ? Chunk<D> : Scalar<D>> {
+): Promise<
+  null extends Sel[number] ? Chunk<D> : Slice extends Sel[number] ? Chunk<D> : Scalar<D>
+> {
   return get_with_setter<D, Store, Chunk<D>, Sel>(arr, selection, opts, setter);
 }
 
@@ -180,11 +196,18 @@ function setScalarBinary(
  * Returns the size of the run and its start offset on each side, or `null`
  * when the caller must recurse.
  */
-function contiguousSpan(projections: Projection[], destStride: number[], srcStride: number[]) {
+function contiguousSpan(
+  projections: Projection[],
+  destStride: number[],
+  srcStride: number[],
+) {
   // A dropped dimension leaves the two sides at different ranks, so the
   // strides no longer agree with the projections. The recursion removes
   // them first.
-  if (projections.length !== destStride.length || projections.length !== srcStride.length) {
+  if (
+    projections.length !== destStride.length ||
+    projections.length !== srcStride.length
+  ) {
     return null;
   }
   let size = 1;
@@ -226,7 +249,10 @@ function setFromChunkBinary(
     if (projs.length === 0) {
       // The last axis has stride 1 in a C-contiguous chunk only. A
       // transpose `order` can put a different axis there.
-      dest.data.set(src.data.subarray(0, bytesPerElement), dstride * proj.to * bytesPerElement);
+      dest.data.set(
+        src.data.subarray(0, bytesPerElement),
+        dstride * proj.to * bytesPerElement,
+      );
       return;
     }
     setFromChunkBinary(

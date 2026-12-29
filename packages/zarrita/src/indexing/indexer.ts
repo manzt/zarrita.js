@@ -9,7 +9,9 @@ function errTooManyIndices(selection: (number | Slice)[], shape: readonly number
 }
 
 function errBoundscheck(dimLen: number) {
-  throw new InvalidSelectionError(`index out of bounds for dimension with length ${dimLen}`);
+  throw new InvalidSelectionError(
+    `index out of bounds for dimension with length ${dimLen}`,
+  );
 }
 
 function errNegativeStep() {
@@ -132,10 +134,13 @@ class SliceDimIndexer {
       }
       // selection starts within current chunk if true,
       // otherwise selection ends after current chunk.
-      const dimChunkSelStop = this.stop > dimLimit ? dimChunkLen : this.stop - dimOffset;
+      const dimChunkSelStop =
+        this.stop > dimLimit ? dimChunkLen : this.stop - dimOffset;
 
       const dimChunkSel: Indices = [dimChunkSelStart, dimChunkSelStop, this.step];
-      const dimChunkNitems = Math.ceil((dimChunkSelStop - dimChunkSelStart) / this.step);
+      const dimChunkNitems = Math.ceil(
+        (dimChunkSelStop - dimChunkSelStart) / this.step,
+      );
 
       const dimOutSel: Indices = [dimOutOffset, dimOutOffset + dimChunkNitems, 1];
       yield { dimChunkIx, dimChunkSel, dimOutSel };

@@ -16,7 +16,9 @@ function assertRangeCapable(
   store: Readable,
 ): asserts store is AsyncReadable & { getRange: RequiredGetRange } {
   if (!store.getRange) {
-    throw new UnsupportedError("`zarr.withRangeCoalescing` requires a store with getRange");
+    throw new UnsupportedError(
+      "`zarr.withRangeCoalescing` requires a store with getRange",
+    );
   }
 }
 
@@ -135,103 +137,108 @@ function emitFlush(
  * );
  * ```
  */
-export const withRangeCoalescing = defineStoreExtension((_store, opts?: RangeCoalescingOptions) => {
-  assertRangeCapable(_store);
-  let store = _store;
-  let boundGetRange = store.getRange.bind(store);
+export const withRangeCoalescing = defineStoreExtension(
+  (_store, opts?: RangeCoalescingOptions) => {
+    assertRangeCapable(_store);
+    let store = _store;
+    let boundGetRange = store.getRange.bind(store);
 
-  let coalesceSize = opts?.coalesceSize ?? DEFAULT_COALESCE_SIZE;
-  let onFlush = opts?.onFlush;
+    let coalesceSize = opts?.coalesceSize ?? DEFAULT_COALESCE_SIZE;
+    let onFlush = opts?.onFlush;
 
-  let pending = new Map<AbsolutePath, PendingRequest[]>();
-  let scheduled = false;
+    let pending = new Map<AbsolutePath, PendingRequest[]>();
+    let scheduled = false;
 
-  async function flush(): Promise<void> {
-    let work = new Map(pending);
-    pending.clear();
-    scheduled = false;
+    async function flush(): Promise<void> {
+      let work = new Map(pending);
+      pending.clear();
+      scheduled = false;
 
-    let pathPromises: Promise<void>[] = [];
-    for (let [path, queued] of work) {
-      let requests = queued.filter((req) => {
-        if (!req.signal?.aborted) return true;
-        req.reject(req.signal.reason);
-        return false;
-      });
-      requests.sort((a, b) => a.offset - b.offset);
-      let groups = groupRequests(requests, coalesceSize);
-      emitFlush(onFlush, {
-        path,
-        groupCount: groups.length,
-        requestCount: requests.length,
-        bytesFetched: groups.reduce((sum, g) => sum + g.length, 0),
-      });
-      pathPromises.push(fetchGroups(path, groups));
-    }
-    await Promise.all(pathPromises);
-  }
-
-  async function fetchGroups(path: AbsolutePath, groups: RangeGroup[]): Promise<void> {
-    await Promise.all(
-      groups.map(async (group) => {
-        // The fetch is cancelled only once every caller in the group
-        // has aborted, so one abort can't fail its neighbors.
-        let shared = new SharedRequest(async (signal) => {
-          let data = await boundGetRange(
-            path,
-            { offset: group.offset, length: group.length },
-            { signal },
-          );
-          if (data && data.length < group.length) {
-            throw new Error(
-              `Short read: expected ${group.length} bytes but received ${data.length}`,
-            );
-          }
-          return data;
+      let pathPromises: Promise<void>[] = [];
+      for (let [path, queued] of work) {
+        let requests = queued.filter((req) => {
+          if (!req.signal?.aborted) return true;
+          req.reject(req.signal.reason);
+          return false;
         });
-        await Promise.all(
-          group.requests.map((req) =>
-            shared.join(req.signal).then((data) => {
-              let start = req.offset - group.offset;
-              req.resolve(data?.slice(start, start + req.length));
-            }, req.reject),
-          ),
-        );
-      }),
-    );
-  }
-
-  return {
-    getRange(
-      key: AbsolutePath,
-      range: RangeQuery,
-      options?: GetOptions,
-    ): Promise<Uint8Array | undefined> {
-      // Suffix reads (shard index fetches) can't be coalesced because
-      // file size is unknown until the response arrives. Pass through.
-      if ("suffixLength" in range) {
-        return boundGetRange(key, range, options);
+        requests.sort((a, b) => a.offset - b.offset);
+        let groups = groupRequests(requests, coalesceSize);
+        emitFlush(onFlush, {
+          path,
+          groupCount: groups.length,
+          requestCount: requests.length,
+          bytesFetched: groups.reduce((sum, g) => sum + g.length, 0),
+        });
+        pathPromises.push(fetchGroups(path, groups));
       }
+      await Promise.all(pathPromises);
+    }
 
-      let { offset, length } = range;
-      return new Promise((resolve, reject) => {
-        let reqs = pending.get(key);
-        if (!reqs) {
-          reqs = [];
-          pending.set(key, reqs);
+    async function fetchGroups(
+      path: AbsolutePath,
+      groups: RangeGroup[],
+    ): Promise<void> {
+      await Promise.all(
+        groups.map(async (group) => {
+          // The fetch is cancelled only once every caller in the group
+          // has aborted, so one abort can't fail its neighbors.
+          let shared = new SharedRequest(async (signal) => {
+            let data = await boundGetRange(
+              path,
+              { offset: group.offset, length: group.length },
+              { signal },
+            );
+            if (data && data.length < group.length) {
+              throw new Error(
+                `Short read: expected ${group.length} bytes but received ${data.length}`,
+              );
+            }
+            return data;
+          });
+          await Promise.all(
+            group.requests.map((req) =>
+              shared.join(req.signal).then((data) => {
+                let start = req.offset - group.offset;
+                req.resolve(data?.slice(start, start + req.length));
+              }, req.reject),
+            ),
+          );
+        }),
+      );
+    }
+
+    return {
+      getRange(
+        key: AbsolutePath,
+        range: RangeQuery,
+        options?: GetOptions,
+      ): Promise<Uint8Array | undefined> {
+        // Suffix reads (shard index fetches) can't be coalesced because
+        // file size is unknown until the response arrives. Pass through.
+        if ("suffixLength" in range) {
+          return boundGetRange(key, range, options);
         }
-        reqs.push({
-          offset,
-          length,
-          signal: options?.signal,
-          resolve,
-          reject,
+
+        let { offset, length } = range;
+        return new Promise((resolve, reject) => {
+          let reqs = pending.get(key);
+          if (!reqs) {
+            reqs = [];
+            pending.set(key, reqs);
+          }
+          reqs.push({
+            offset,
+            length,
+            signal: options?.signal,
+            resolve,
+            reject,
+          });
+          if (!scheduled) {
+            scheduled = true;
+            queueMicrotask(() => flush());
+          }
         });
-        if (!scheduled) {
-          scheduled = true;
-          queueMicrotask(() => flush());
-        }
-      });
-    },
-  };
-});
+      },
+    };
+  },
+);
