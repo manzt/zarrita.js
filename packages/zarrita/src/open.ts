@@ -29,8 +29,11 @@ import { Array, Group, Location } from "./hierarchy.js";
 import type { ArrayMetadata, Attributes, DataType, GroupMetadata } from "./metadata.js";
 import {
   ensureCorrectScalar,
+  isDataType,
   jsonDecodeObject,
+  normalizeDataType,
   rethrowUnless,
+  structFillValue,
   v2ToV3ArrayMetadata,
   v2ToV3GroupMetadata,
 } from "./util.js";
@@ -206,6 +209,10 @@ async function openV3<Store extends Readable>(
   let meta: ArrayMetadata | GroupMetadata = jsonDecodeObject(bytes);
   let node: Array<DataType, Store> | Group<Store>;
   if (meta.node_type === "array") {
+    meta.data_type = normalizeDataType(meta.data_type);
+    if (isDataType(meta.data_type, "struct") && meta.fill_value != null) {
+      meta.fill_value = structFillValue(meta.data_type, meta.fill_value);
+    }
     meta.fill_value = ensureCorrectScalar(meta);
     node = await maybeExtend(new Array(store, loc.path, meta));
   } else {

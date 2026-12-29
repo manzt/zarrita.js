@@ -78,5 +78,10 @@ export {
 } from "./indexing/util.js";
 export type * from "./metadata.js";
 export { open } from "./open.js";
-export { BoolArray, ByteStringArray, UnicodeStringArray } from "./typedarray.js";
+export {
+  BoolArray,
+  ByteStringArray,
+  StructArray,
+  UnicodeStringArray,
+} from "./typedarray.js";
 export { getStrides as _zarrita_internal_getStrides } from "./util.js";

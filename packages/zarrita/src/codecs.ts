@@ -231,7 +231,7 @@ async function loadCodecs<D extends DataType>(chunkMeta: ChunkMetadata<D>) {
   if (!arrayToBytes) {
     if (!isTypedArrayLikeMeta(currentMeta)) {
       throw new InvalidMetadataError(
-        `Cannot encode ${currentMeta.dataType} to bytes without a codec`,
+        `Cannot encode ${JSON.stringify(currentMeta.dataType)} to bytes without a codec`,
       );
     }
     arrayToBytes = {

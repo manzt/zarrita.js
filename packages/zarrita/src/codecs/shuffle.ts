@@ -16,7 +16,7 @@ export class ShuffleCodec<D extends DataType> {
       let sample = new (getCtr(meta.dataType))(0);
       assert(
         "BYTES_PER_ELEMENT" in sample,
-        `Shuffle codec requires a fixed-size dtype, got "${meta.dataType}"`,
+        `Shuffle codec requires a fixed-size dtype, got ${JSON.stringify(meta.dataType)}`,
       );
       this.#BYTES_PER_ELEMENT = sample.BYTES_PER_ELEMENT as number;
     } else {
