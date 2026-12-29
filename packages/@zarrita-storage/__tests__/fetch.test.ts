@@ -1,4 +1,4 @@
-import { afterEach, assert, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vite-plus/test";
 
 import FetchStore from "../src/fetch.js";
 

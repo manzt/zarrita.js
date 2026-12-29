@@ -1,5 +1,5 @@
 import ndarray from "ndarray";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { create, InvalidSelectionError, slice } from "zarrita";
 
 import { get, set } from "../src/index.js";

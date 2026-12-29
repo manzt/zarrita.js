@@ -1,12 +1,14 @@
 {
 	"license": "MIT",
+	"type": "module",
 	"scripts": {
-		"build": "tsc --build",
+		"build": "tsrs --build",
 		"clean": "pnpm --recursive exec rm -rf dist",
-		"test": "vitest",
+		"test": "vp test run",
+		"check": "biome format . && vp lint",
+		"fix": "vp lint --fix && biome format --write .",
 		"format": "biome format --write .",
-		"lint": "biome ci .",
-		"fix": "biome check --write .",
+		"lint": "vp lint",
 		"publint": "pnpm --recursive --filter=\"./packages/**\" exec publint",
 		"update-fixtures": "uv run scripts/generate-v2.py && uv run scripts/generate-v3.py && bash scripts/zip-fixtures.sh",
 		"version": "changeset version && node scripts/sync-jsr.mjs"
@@ -19,8 +21,10 @@
 		"@types/node": "^26.6.11",
 		"publint": "^0.3.25",
 		"tintype": "^0.2.0",
+		"tsrs": "7.1.0",
 		"typescript": "^7.0.2",
-		"vitest": "^5.1.2"
+		"vite-plus": "1.12.0",
+		"vitest": "5.1.2"
 	},
 	"packageManager": "pnpm@12.31.0"
 }

@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as url from "node:url";
 import { FileSystemStore } from "@zarrita/storage";
-import { assert, describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vite-plus/test";
 import { NotFoundError } from "../src/errors.js";
 import {
 	withConsolidatedMetadata,

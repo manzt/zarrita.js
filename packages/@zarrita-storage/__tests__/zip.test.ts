@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as url from "node:url";
 import type { ZipInfo } from "unzipit";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import ZipFileStore from "../src/zip.js";
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));

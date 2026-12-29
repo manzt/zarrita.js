@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { ScaleOffsetCodec } from "../src/codecs/scale_offset.js";
 
 function makeChunk<T extends ArrayBufferView & { length: number }>(data: T) {

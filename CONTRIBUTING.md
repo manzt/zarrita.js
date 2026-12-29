@@ -4,7 +4,7 @@ Thanks for your interest in contributing to **zarrita.js**!
 
 ## Prerequisites
 
-- [`pnpm`](https://pnpm.io/) (v9+) — package manager
+- Node.js (see `.node-version`) and [`pnpm`](https://pnpm.io/) (see `packageManager` in `package.json`)
 - [`uv`](https://github.com/astral-sh/uv) — only needed if regenerating test
   fixtures
 
@@ -20,11 +20,12 @@ pnpm test      # run tests
 
 | Command                    | Description                                    |
 | -------------------------- | ---------------------------------------------- |
-| `pnpm build`               | Build all packages with TypeScript             |
+| `pnpm build`               | Build all packages with tsrs                   |
 | `pnpm test`                | Run tests with Vitest                          |
-| `pnpm lint`                | Check formatting & lint rules (Biome)          |
-| `pnpm fix`                 | Auto-fix lint issues                           |
-| `pnpm format`              | Format code                                    |
+| `pnpm check`               | Check formatting, lint, and types              |
+| `pnpm fix`                 | Format and auto-fix lint issues                |
+| `pnpm lint`                | Lint and type-check with Oxlint and tsrs       |
+| `pnpm format`              | Format code with Biome                         |
 | `pnpm publint`             | Check each package is publish-ready            |
 | `pnpm run update-fixtures` | Regenerate v2/v3 test fixtures (requires `uv`) |
 | `pnpm clean`               | Remove all `dist/` folders                     |

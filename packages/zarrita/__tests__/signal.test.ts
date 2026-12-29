@@ -7,7 +7,7 @@ import {
 	type GetOptions,
 	type RangeQuery,
 } from "@zarrita/storage";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as zarr from "../src/index.js";
 
 let __dirname = path.dirname(url.fileURLToPath(import.meta.url));

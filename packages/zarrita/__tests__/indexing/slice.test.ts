@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { InvalidSelectionError } from "../../src/errors.js";
 import * as zarr from "../../src/index.js";
 import { get, set, slice } from "../../src/index.js";

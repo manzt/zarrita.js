@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import {
+	afterAll,
+	beforeAll,
+	describe,
+	expect,
+	test,
+	vi,
+} from "vite-plus/test";
 import * as zarr from "../src/index.js";
 import { select, slice } from "../src/indexing/util.js";
 import type { ArrayMetadata, DataType } from "../src/metadata.js";

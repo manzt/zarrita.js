@@ -1,6 +1,6 @@
 import type { AbsolutePath, AsyncReadable } from "@zarrita/storage";
 import { expectType } from "tintype";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { defineStoreExtension } from "../src/extension/define.js";
 import { defineArrayExtension } from "../src/extension/define-array.js";
 import * as zarr from "../src/index.js";
@@ -30,10 +30,10 @@ describe("extendStore", () => {
 		}
 		expectType(check).toMatchInlineSnapshot(`
 			() => Promise<
-				Required<AsyncReadable> & {
-					url: string | URL;
-					contents: () => { path: AbsolutePath; kind: "array" | "group" }[];
-				}
+			  Required<AsyncReadable> & {
+			    url: string | URL;
+			    contents: () => { path: AbsolutePath; kind: "array" | "group" }[];
+			  }
 			>
 		`);
 	});
@@ -55,12 +55,7 @@ describe("defineStoreExtension", () => {
 		);
 		let store = withCustom(new zarr.FetchStore(""), { flag: true });
 		expectType(store).toMatchInlineSnapshot(
-			`
-			Required<AsyncReadable> & {
-				url: string | URL;
-				hello: () => string;
-			}
-		`,
+			`Required<AsyncReadable> & { url: string | URL; hello: () => string }`,
 		);
 	});
 
@@ -92,9 +87,9 @@ describe("defineStoreExtension", () => {
 		let store = withB(withA(new zarr.FetchStore(""), { a: 1 }), { b: "x" });
 		expectType(store).toMatchInlineSnapshot(`
 			Required<AsyncReadable> & {
-				url: string | URL;
-				methodA: () => number;
-				methodB: () => string;
+			  url: string | URL;
+			  methodA: () => number;
+			  methodB: () => string;
 			}
 		`);
 	});
@@ -143,7 +138,7 @@ describe("defineArrayExtension", () => {
 		}
 		expectType(check).toMatchInlineSnapshot(`
 			(
-				arr: zarr.Array<"int16", zarr.FetchStore>,
+			  arr: zarr.Array<"int16", zarr.FetchStore>,
 			) => zarr.Array<"int16", zarr.FetchStore> & { bump: () => void; count: number }
 		`);
 	});

@@ -9,7 +9,15 @@ import {
 	type RangeQuery,
 	ZipFileStore,
 } from "@zarrita/storage";
-import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+	afterAll,
+	assert,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vite-plus/test";
 
 import { InvalidMetadataError, NotFoundError } from "../src/errors.js";
 import { root } from "../src/hierarchy.js";

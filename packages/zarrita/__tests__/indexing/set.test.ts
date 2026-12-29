@@ -1,5 +1,5 @@
 import ndarray from "ndarray";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 
 import * as zarr from "../../src/index.js";
 import { get, set } from "../../src/indexing/ops.js";

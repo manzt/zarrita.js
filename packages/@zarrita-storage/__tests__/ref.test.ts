@@ -1,4 +1,4 @@
-import { afterEach, assert, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vite-plus/test";
 
 import ReferenceStore from "../src/ref.js";
 

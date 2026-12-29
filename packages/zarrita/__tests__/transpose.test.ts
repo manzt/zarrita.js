@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TransposeCodec } from "../src/codecs/transpose.js";
 import * as zarr from "../src/index.js";
 import { ByteStringArray, UnicodeStringArray } from "../src/typedarray.js";

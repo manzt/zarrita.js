@@ -4,3 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+# Share Vitest's Vite instance with Vite+ without replacing VitePress's Vite 5.
+overrides:
+  vite@>=8: npm:@voidzero-dev/vite-plus-core@8.4.5000

@@ -1,6 +1,6 @@
 import ndarray from "ndarray";
 import { assign } from "ndarray-ops";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type * as zarr from "../../src/index.js";
 import { setter } from "../../src/indexing/ops.js";

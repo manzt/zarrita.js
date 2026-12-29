@@ -1,4 +1,4 @@
-import { assert, describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vite-plus/test";
 
 import * as zarr from "../src/index.js";
 import { jsonDecodeObject } from "../src/util.js";

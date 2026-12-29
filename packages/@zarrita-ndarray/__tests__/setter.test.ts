@@ -1,6 +1,6 @@
 import ndarray, { type TypedArray } from "ndarray";
 import { assign } from "ndarray-ops";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
 	_zarrita_internal_getStrides as get_strides,
 	type Projection,

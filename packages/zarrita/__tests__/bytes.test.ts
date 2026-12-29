@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { BytesCodec } from "../src/codecs/bytes.js";
 
 let meta = (dataType: "int32") => ({ dataType, shape: [2], codecs: [] });

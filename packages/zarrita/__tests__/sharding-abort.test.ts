@@ -1,5 +1,5 @@
 import type { AbsolutePath, RangeQuery } from "@zarrita/storage";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createShardedChunkGetter } from "../src/codecs/sharding.js";
 import { Location } from "../src/hierarchy.js";
 

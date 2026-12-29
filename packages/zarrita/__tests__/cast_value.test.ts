@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { CastValueCodec } from "../src/codecs/cast_value.js";
 
 function makeChunk<T extends ArrayBufferView & { length: number }>(data: T) {

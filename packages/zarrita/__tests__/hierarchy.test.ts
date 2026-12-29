@@ -1,5 +1,5 @@
 import { expectType } from "tintype";
-import { assert, describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vite-plus/test";
 import { Array, Group } from "../src/hierarchy.js";
 import type { ArrayMetadata } from "../src/metadata.js";
 

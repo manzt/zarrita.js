@@ -21,13 +21,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - run: |
           pnpm install
+          pnpm check
           pnpm build
           pnpm test
           pnpm publint
-
-  Lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: biomejs/setup-biome@v2
-      - run: biome ci .

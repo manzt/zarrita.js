@@ -1,5 +1,5 @@
 import { expectType } from "tintype";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import {
 	CodecPipelineError,
 	InvalidMetadataError,

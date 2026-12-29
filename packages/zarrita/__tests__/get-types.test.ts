@@ -1,5 +1,5 @@
 import { expectType } from "tintype";
-import { describe, test } from "vitest";
+import { describe, test } from "vite-plus/test";
 import * as zarr from "../src/index.js";
 
 function mockArray<D extends zarr.DataType>() {
@@ -121,14 +121,14 @@ describe("Chunk type per union dtype", () => {
 		expectType(chunk.data).toMatchInlineSnapshot(
 			`
 			| Float16Array<ArrayBuffer>
-				| Float32Array<ArrayBufferLike>
-				| Float64Array<ArrayBufferLike>
-				| Int16Array<ArrayBufferLike>
-				| Int32Array<ArrayBufferLike>
-				| Int8Array<ArrayBufferLike>
-				| Uint16Array<ArrayBufferLike>
-				| Uint32Array<ArrayBufferLike>
-				| Uint8Array<ArrayBufferLike>
+			  | Float32Array<ArrayBufferLike>
+			  | Float64Array<ArrayBufferLike>
+			  | Int16Array<ArrayBufferLike>
+			  | Int32Array<ArrayBufferLike>
+			  | Int8Array<ArrayBufferLike>
+			  | Uint16Array<ArrayBufferLike>
+			  | Uint32Array<ArrayBufferLike>
+			  | Uint8Array<ArrayBufferLike>
 		`,
 		);
 	});
@@ -137,10 +137,7 @@ describe("Chunk type per union dtype", () => {
 		let chunk = await zarr.get(mockArray<zarr.BigintDataType>());
 		expectType(chunk).toMatchInlineSnapshot(`zarr.Chunk<zarr.BigintDataType>`);
 		expectType(chunk.data).toMatchInlineSnapshot(
-			`
-			| BigInt64Array<ArrayBufferLike>
-				| BigUint64Array<ArrayBufferLike>
-		`,
+			`BigInt64Array<ArrayBufferLike> | BigUint64Array<ArrayBufferLike>`,
 		);
 	});
 
@@ -150,8 +147,8 @@ describe("Chunk type per union dtype", () => {
 		expectType(chunk.data).toMatchInlineSnapshot(
 			`
 			| string[]
-				| zarr.ByteStringArray<ArrayBufferLike>
-				| zarr.UnicodeStringArray<ArrayBufferLike>
+			  | zarr.ByteStringArray<ArrayBufferLike>
+			  | zarr.UnicodeStringArray<ArrayBufferLike>
 		`,
 		);
 	});
@@ -162,21 +159,21 @@ describe("Chunk type per union dtype", () => {
 		expectType(chunk.data).toMatchInlineSnapshot(
 			`
 			| unknown[]
-				| string[]
-				| BigInt64Array<ArrayBufferLike>
-				| BigUint64Array<ArrayBufferLike>
-				| zarr.BoolArray<ArrayBufferLike>
-				| zarr.ByteStringArray<ArrayBufferLike>
-				| Float16Array<ArrayBuffer>
-				| Float32Array<ArrayBufferLike>
-				| Float64Array<ArrayBufferLike>
-				| Int16Array<ArrayBufferLike>
-				| Int32Array<ArrayBufferLike>
-				| Int8Array<ArrayBufferLike>
-				| Uint16Array<ArrayBufferLike>
-				| Uint32Array<ArrayBufferLike>
-				| Uint8Array<ArrayBufferLike>
-				| zarr.UnicodeStringArray<ArrayBufferLike>
+			  | string[]
+			  | BigInt64Array<ArrayBufferLike>
+			  | BigUint64Array<ArrayBufferLike>
+			  | zarr.BoolArray<ArrayBufferLike>
+			  | zarr.ByteStringArray<ArrayBufferLike>
+			  | Float16Array<ArrayBuffer>
+			  | Float32Array<ArrayBufferLike>
+			  | Float64Array<ArrayBufferLike>
+			  | Int16Array<ArrayBufferLike>
+			  | Int32Array<ArrayBufferLike>
+			  | Int8Array<ArrayBufferLike>
+			  | Uint16Array<ArrayBufferLike>
+			  | Uint32Array<ArrayBufferLike>
+			  | Uint8Array<ArrayBufferLike>
+			  | zarr.UnicodeStringArray<ArrayBufferLike>
 		`,
 		);
 	});

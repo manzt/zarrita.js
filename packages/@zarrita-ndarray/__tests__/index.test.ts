@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as url from "node:url";
 import { FileSystemStore } from "@zarrita/storage";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as zarr from "zarrita";
 
 import { get } from "../src/index.js";
