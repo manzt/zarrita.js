@@ -1,3 +1,4 @@
+import type { RangeQuery } from "@zarrita/storage";
 import type { Codec as _Codec } from "numcodecs";
 
 import { BitroundCodec } from "./codecs/bitround.js";
@@ -13,7 +14,32 @@ import { TransposeCodec } from "./codecs/transpose.js";
 import { VLenUTF8 } from "./codecs/vlen-utf8.js";
 import { ZlibCodec } from "./codecs/zlib.js";
 import { CodecPipelineError, InvalidMetadataError, UnknownCodecError } from "./errors.js";
+import type { Projection } from "./indexing/types.js";
 import type { Chunk, CodecMetadata, DataType, Scalar } from "./metadata.js";
+
+/**
+ * Reads the encoded bytes of one chunk. Each method resolves to `undefined`
+ * for a chunk that was never written.
+ */
+export interface ByteGetter {
+  /** Read all of the bytes. */
+  get(): Promise<Uint8Array | undefined>;
+  /** Read a range of the bytes. Absent when the store cannot serve ranges. */
+  getRange?(range: RangeQuery): Promise<Uint8Array | undefined>;
+}
+
+/**
+ * Decode only the selected elements of a chunk.
+ *
+ * `selection` has one entry per axis of the chunk, and only `from` matters
+ * here. The result has one axis per entry, with the selected elements in
+ * order. An axis selected by an integer has length 1. Resolves to `undefined`
+ * for a chunk that was never written.
+ */
+type DecodePartial<D extends DataType> = (
+  getter: ByteGetter,
+  selection: Projection[],
+) => Promise<Chunk<D> | undefined>;
 
 type ChunkMetadata<D extends DataType> = {
   dataType: D;
@@ -38,6 +64,9 @@ type Codec = _Codec & {
   // deterministic function of the input. Used by sharding to compute the
   // shard-index suffix length without fetching the index first.
   computeEncodedSize?: (decodedSize: number) => number;
+  // An array-to-bytes codec that knows where elements are in the encoded bytes
+  // can implement this to read only the bytes a selection needs.
+  decodePartial?: DecodePartial<DataType>;
 };
 
 function createDefaultRegistry(): Map<string, () => Promise<CodecEntry>> {
@@ -84,6 +113,8 @@ export function createCodecPipeline<Dtype extends DataType>(
   encode(chunk: Chunk<Dtype>): Promise<Uint8Array>;
   decode(bytes: Uint8Array): Promise<Chunk<Dtype>>;
   computeEncodedSize(decodedSize: number): Promise<number>;
+  /** Resolves to `undefined` when these codecs can only decode whole chunks. */
+  getPartialDecoder(): Promise<DecodePartial<Dtype> | undefined>;
 } {
   // Lazily load codecs on first use. The promise is shared by all methods.
   let codecsPromise: ReturnType<typeof loadCodecs<Dtype>> | undefined;
@@ -139,6 +170,41 @@ export function createCodecPipeline<Dtype extends DataType>(
       }
       return size;
     },
+    async getPartialDecoder(): Promise<DecodePartial<Dtype> | undefined> {
+      // Any codec around the array-to-bytes codec needs the whole chunk.
+      if (chunkMetadata.codecs.length > 1) return undefined;
+      // A codec that fails to load is reported when a chunk is decoded.
+      let codecs = await getCodecs().catch(() => undefined);
+      if (!codecs || codecs.arrayToArray.length > 0 || codecs.bytesToBytes.length > 0) {
+        return undefined;
+      }
+      let { name, codec } = codecs.arrayToBytes;
+      if (!codec.decodePartial) return undefined;
+      return async (getter, selection) => {
+        // A failed read is not a codec error, so it is rethrown as it is.
+        let readError: { cause: unknown } | undefined;
+        let read = async <T>(fn: () => Promise<T>): Promise<T> => {
+          try {
+            return await fn();
+          } catch (cause) {
+            readError = { cause };
+            throw cause;
+          }
+        };
+        try {
+          return await codec.decodePartial?.(
+            {
+              get: () => read(() => getter.get()),
+              getRange: getter.getRange && ((range) => read(() => getter.getRange!(range))),
+            },
+            selection,
+          );
+        } catch (cause) {
+          if (readError?.cause === cause) throw cause;
+          throw new CodecPipelineError({ direction: "decode", codec: name, cause });
+        }
+      };
+    },
   };
 }
 
@@ -164,6 +230,7 @@ type ArrayToBytesCodec<D extends DataType> = {
   encode: (data: Chunk<D>) => Promise<Uint8Array> | Uint8Array;
   decode: (data: Uint8Array) => Promise<Chunk<D>> | Chunk<D>;
   computeEncodedSize?: (decodedSize: number) => number;
+  decodePartial?: DecodePartial<D>;
 };
 
 type BytesToBytesCodec = {

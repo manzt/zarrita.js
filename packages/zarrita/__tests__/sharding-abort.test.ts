@@ -1,4 +1,4 @@
-import type { AbsolutePath, RangeQuery } from "@zarrita/storage";
+import type { AbsolutePath, GetOptions, RangeQuery } from "@zarrita/storage";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createShardedChunkGetter } from "../src/codecs/sharding.js";
@@ -38,7 +38,7 @@ function shardStore() {
       });
     },
   };
-  let getChunk = createShardedChunkGetter(
+  let getByteGetter = createShardedChunkGetter(
     new Location(store),
     [4],
     (coord) => `c/${coord.join("/")}`,
@@ -48,6 +48,7 @@ function shardStore() {
       index_codecs: [{ name: "bytes", configuration: { endian: "little" } }],
     },
   );
+  let getChunk = (coord: number[], options?: GetOptions) => getByteGetter(coord, options).get();
   return { getChunk, indexFetches };
 }
 

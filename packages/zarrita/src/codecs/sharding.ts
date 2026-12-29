@@ -1,6 +1,6 @@
 import type { GetOptions, Readable } from "@zarrita/storage";
 
-import { createCodecPipeline } from "../codecs.js";
+import { type ByteGetter, createCodecPipeline } from "../codecs.js";
 import { UnsupportedError } from "../errors.js";
 import type { Location } from "../hierarchy.js";
 import type { Chunk } from "../metadata.js";
@@ -37,7 +37,8 @@ export function createShardedChunkGetter(
   // appending chunks. Offsets in the index are absolute either way.
   let indexLocation = shardingConfig.index_location ?? "end";
   let cache: Record<string, SharedRequest<Chunk<"uint64"> | null>> = {};
-  return async (chunkCoord: number[], options?: GetOptions) => {
+  /** Find a chunk in its shard, or `undefined` if it was never written. */
+  async function locate(chunkCoord: number[], options?: GetOptions) {
     let shardCoord = chunkCoord.map((d, i) => Math.floor(d / indexShape[i]));
     let shardPath = location.resolve(encodeShardKey(shardCoord)).path;
 
@@ -81,13 +82,25 @@ export function createShardedChunkGetter(
     if (offset === MAX_BIG_UINT && length === MAX_BIG_UINT) {
       return undefined;
     }
-    return getRange(
-      shardPath,
-      {
-        offset: Number(offset),
-        length: Number(length),
-      },
-      options,
-    );
-  };
+    return { shardPath, offset: Number(offset), length: Number(length) };
+  }
+
+  return (chunkCoord: number[], options?: GetOptions): ByteGetter => ({
+    async get() {
+      let chunk = await locate(chunkCoord, options);
+      if (!chunk) return undefined;
+      let { shardPath, offset, length } = chunk;
+      return getRange(shardPath, { offset, length }, options);
+    },
+    async getRange(range) {
+      let chunk = await locate(chunkCoord, options);
+      if (!chunk) return undefined;
+      let { shardPath, offset, length } = chunk;
+      if ("suffixLength" in range) {
+        let suffixLength = Math.min(range.suffixLength, length);
+        range = { offset: length - suffixLength, length: suffixLength };
+      }
+      return getRange(shardPath, { offset: offset + range.offset, length: range.length }, options);
+    },
+  });
 }
