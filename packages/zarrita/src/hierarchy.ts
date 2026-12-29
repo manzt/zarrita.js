@@ -1,6 +1,6 @@
 import type { AbsolutePath, GetOptions, Readable } from "@zarrita/storage";
 
-import { createCodecPipeline } from "./codecs.js";
+import { type ByteGetter, createCodecPipeline } from "./codecs.js";
 import { createShardedChunkGetter } from "./codecs/sharding.js";
 import type {
   ArrayMetadata,
@@ -98,7 +98,7 @@ function makeStrideGetter(
   };
 }
 
-const CONTEXT_MARKER = Symbol("zarrita.context");
+export const CONTEXT_MARKER: unique symbol = Symbol("zarrita.context");
 
 export function getContext<T>(obj: { [CONTEXT_MARKER]: T }): T {
   return obj[CONTEXT_MARKER];
@@ -128,7 +128,7 @@ function createContext<D extends DataType>(
         fillValue: metadata.fill_value,
       }),
       getStrides: makeStrideGetter(nativeOrder),
-      getChunkBytes: createShardedChunkGetter(
+      getByteGetter: createShardedChunkGetter(
         location,
         metadata.chunk_grid.configuration.chunk_shape,
         sharedContext.encodeChunkKey,
@@ -149,11 +149,40 @@ function createContext<D extends DataType>(
       fillValue: metadata.fill_value,
     }),
     getStrides: makeStrideGetter(nativeOrder),
-    async getChunkBytes(chunkCoords, options) {
+    getByteGetter(chunkCoords, options) {
       let chunkKey = sharedContext.encodeChunkKey(chunkCoords);
       let chunkPath = location.resolve(chunkKey).path;
-      return location.store.get(chunkPath, options);
+      return createByteGetter(location.store, chunkPath, options);
     },
+  };
+}
+
+function createByteGetter(
+  store: Readable,
+  path: AbsolutePath,
+  options?: GetOptions,
+): ByteGetter {
+  return {
+    get: async () => store.get(path, options),
+    getRange:
+      typeof store.getRange === "function"
+        ? async (range) => {
+            try {
+              return await store.getRange?.(path, range, options);
+            } catch (err) {
+              // `FetchStore` does not download a whole file it was sent in place
+              // of a range, which is also how a `ReferenceStore` serves an inline
+              // chunk. The chunk can still be read whole. Any other failure is
+              // not a reason to download all of it.
+              if (!(err instanceof Error) || err.name !== "RangeIgnoredError")
+                throw err;
+              let bytes = await store.get(path, options);
+              return "suffixLength" in range
+                ? bytes?.subarray(Math.max(0, bytes.length - range.suffixLength))
+                : bytes?.subarray(range.offset, range.offset + range.length);
+            }
+          }
+        : undefined,
   };
 }
 
@@ -175,11 +204,10 @@ interface ArrayContext<D extends DataType> {
   getStrides(shape: number[], axes?: number[]): number[];
   /** The fill value for this array. */
   fillValue: Scalar<D> | null;
-  /** A function to get the bytes for a given chunk. */
-  getChunkBytes(
-    chunkCoords: number[],
-    options?: GetOptions,
-  ): Promise<Uint8Array | undefined>;
+  /** Get a reader for the encoded bytes of a given chunk. */
+  getByteGetter(chunkCoords: number[], options?: GetOptions): ByteGetter;
+  /** Set when `getChunk` was replaced, so that it has to see every chunk read. */
+  wholeChunksOnly?: boolean;
   /** The chunk shape for this array. */
   chunkShape: number[];
 }
@@ -234,7 +262,7 @@ export class Array<
       assertSharedArrayBufferAvailable();
     }
     let context = this[CONTEXT_MARKER];
-    let maybeBytes = await context.getChunkBytes(chunkCoords, options);
+    let maybeBytes = await context.getByteGetter(chunkCoords, options).get();
     if (!maybeBytes) {
       let size = context.chunkShape.reduce((a, b) => a * b, 1);
       let data: TypedArray<Dtype>;

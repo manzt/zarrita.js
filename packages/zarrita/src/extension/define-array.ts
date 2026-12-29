@@ -1,6 +1,6 @@
 import type { Readable } from "@zarrita/storage";
 
-import type { Array } from "../hierarchy.js";
+import { type Array, CONTEXT_MARKER, getContext } from "../hierarchy.js";
 import type { DataType } from "../metadata.js";
 import { assertFactoryResult, createProxy } from "./define.js";
 
@@ -76,10 +76,24 @@ export function defineArrayExtension(
     if (result instanceof Promise) {
       return result.then((overrides) => {
         assertFactoryResult(overrides);
-        return createProxy(array, overrides);
+        return applyOverrides(array, overrides);
       });
     }
     assertFactoryResult(result);
-    return createProxy(array, result);
+    return applyOverrides(array, result);
   };
+}
+
+function applyOverrides(
+  array: Array<DataType, Readable>,
+  overrides: Record<string | symbol, unknown>,
+): Array<DataType, Readable> {
+  if ("getChunk" in overrides) {
+    // The new `getChunk` has to see every chunk that `get` reads, so `get` must
+    // not decode part of a chunk without it.
+    array = createProxy(array, {
+      [CONTEXT_MARKER]: { ...getContext(array), wholeChunksOnly: true },
+    });
+  }
+  return createProxy(array, overrides);
 }

@@ -7,8 +7,16 @@ import {
   createBuffer,
   resolveSignal,
 } from "../util.js";
-import { BasicIndexer } from "./indexer.js";
-import type { GetOptions, Prepare, SetFromChunk, SetScalar, Slice } from "./types.js";
+import { BasicIndexer, type IndexerProjection } from "./indexer.js";
+import type {
+  GetOptions,
+  Indices,
+  Prepare,
+  Projection,
+  SetFromChunk,
+  SetScalar,
+  Slice,
+} from "./types.js";
 import { createQueue } from "./util.js";
 
 function unwrap<D extends DataType>(arr: TypedArray<D>, idx: number): Scalar<D> {
@@ -78,10 +86,29 @@ export async function get<
     context.getStrides(indexer.shape, indexer.outputAxes),
   );
 
+  // The codecs may be able to read only the selected part of each chunk.
+  let decodePartial = context.wholeChunksOnly
+    ? undefined
+    : await context.codec.getPartialDecoder();
+
   let queue = opts.createQueue?.() ?? createQueue();
   for (const { chunkCoords, mapping } of indexer) {
     queue.add(async () => {
       signal?.throwIfAborted();
+      if (decodePartial && mapping.length === context.chunkShape.length) {
+        let getter = context.getByteGetter(chunkCoords, { signal });
+        let part = await decodePartial(getter, mapping);
+        if (!part) {
+          let shape = mapping.map(({ from }) => selectedLength(from));
+          let data = new context.TypedArray(shape.reduce((a, b) => a * b, 1));
+          // @ts-expect-error: TS can't infer that `fillValue` is union (assumes never) but this is ok
+          data.fill(context.fillValue);
+          part = { data, shape, stride: context.getStrides(shape) };
+        }
+        let chunk = setter.prepare(part.data, part.shape, part.stride);
+        setter.setFromChunk(out, chunk, mapping.map(fromSelected));
+        return;
+      }
       let { data, shape, stride } = await arr.getChunk(
         chunkCoords,
         { signal },
@@ -97,4 +124,17 @@ export async function get<
   // If the final out shape is empty (point selection), return a scalar.
   // @ts-expect-error - TS can't narrow this conditional type
   return indexer.shape.length === 0 ? unwrap(out.data, 0) : out;
+}
+
+/** The number of elements a chunk selection reads along one axis. */
+function selectedLength(from: number | Indices): number {
+  if (typeof from === "number") return 1;
+  let [start, stop, step] = from;
+  return Math.max(0, Math.ceil((stop - start) / step));
+}
+
+/** The same projection from a chunk that holds only the selected elements. */
+function fromSelected(projection: IndexerProjection): Projection {
+  if (projection.to === null) return { from: 0, to: null };
+  return { from: [0, selectedLength(projection.from), 1], to: projection.to };
 }
