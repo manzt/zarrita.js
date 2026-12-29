@@ -61,14 +61,14 @@ const arr = await zarr.open.v2(store, { kind: "array" });
 Requires the `store` to implement `Writable`.
 
 ```js
-import * as zarr from "zarrita";
 import { FileSystemStore } from "@zarrita/storage";
+import * as zarr from "zarrita";
 
 const store = new FileSystemStore("tempstore");
 const arr = await zarr.create(store, {
-	dtype: "int32",
-	shape: [10, 10],
-	chunkShape: [5, 5],
+  dtype: "int32",
+  shape: [10, 10],
+  chunkShape: [5, 5],
 });
 arr; // zarr.Array<"int32", FileSystemStore>
 ```
@@ -78,12 +78,12 @@ arr; // zarr.Array<"int32", FileSystemStore>
 Requires the `store` to implement `Writable`.
 
 ```js
-import * as zarr from "zarrita";
 import { FileSystemStore } from "@zarrita/storage";
+import * as zarr from "zarrita";
 
 const store = new FileSystemStore("tempstore");
 const group = await zarr.create(store, {
-	attributes: { answer: 42 },
+  attributes: { answer: 42 },
 });
 group; // zarr.Group
 ```
@@ -140,7 +140,7 @@ consolidated metadata if available, and otherwise passes through.
 
 ```js
 let store = await zarr.withMaybeConsolidatedMetadata(
-	new zarr.FetchStore("https://localhost:8080/data.zarr"),
+  new zarr.FetchStore("https://localhost:8080/data.zarr"),
 );
 ```
 
@@ -154,7 +154,6 @@ official Zarr v3 specification. See [zarr-specs#309](https://github.com/zarr-dev
 for the ongoing spec discussion.
 
 :::
-
 
 ## Coalesce and Cache Range Requests
 
@@ -184,16 +183,13 @@ in the same group, the signals are merged so the shared fetch aborts as
 soon as any caller aborts.
 
 ```js
-let store = zarr.withRangeCoalescing(
-  new zarr.FetchStore("https://localhost:8080/data.zarr"),
-  {
-    coalesceSize: 65_536, // merge ranges within 64 KB of each other
-    onFlush(report) {
-      // { path, groupCount, requestCount, bytesFetched }
-      console.log(report);
-    },
+let store = zarr.withRangeCoalescing(new zarr.FetchStore("https://localhost:8080/data.zarr"), {
+  coalesceSize: 65_536, // merge ranges within 64 KB of each other
+  onFlush(report) {
+    // { path, groupCount, requestCount, bytesFetched }
+    console.log(report);
   },
-);
+});
 ```
 
 `withByteCaching` is policy-agnostic: by default it caches every `get()`
@@ -201,7 +197,6 @@ and `getRange()` response in an unbounded `Map`, but you can pass any
 `ByteCache`-compatible container (for example, an LRU) or a `keyFor`
 function to narrow the policy. See the
 [store extensions reference](./store-extensions.md) for the full API.
-
 
 ## Read Data with SharedArrayBuffer <Badge type="tip" text="v2 & v3" />
 
@@ -220,13 +215,13 @@ const arr = await zarr.open(store, { kind: "array" });
 
 // Read a region backed by SharedArrayBuffer
 const region = await zarr.get(arr, [zarr.slice(10, 20), null], {
-	useSharedArrayBuffer: true,
+  useSharedArrayBuffer: true,
 });
 region.data.buffer; // SharedArrayBuffer
 
 // Or read a single chunk
 const chunk = await arr.getChunk([0, 0], undefined, {
-	useSharedArrayBuffer: true,
+  useSharedArrayBuffer: true,
 });
 chunk.data.buffer; // SharedArrayBuffer
 ```

@@ -30,7 +30,9 @@ automatically loads the other dependencies.
 <!DOCTYPE html>
 <script type="module">
   import * as zarr from "https://cdn.jsdelivr.net/npm/zarrita/+esm";
-  const store = new zarr.FetchStore("https://raw.githubusercontent.com/zarr-developers/zarr_implementations/5dc998ac72/examples/zarr.zr/blosc");
+  const store = new zarr.FetchStore(
+    "https://raw.githubusercontent.com/zarr-developers/zarr_implementations/5dc998ac72/examples/zarr.zr/blosc",
+  );
   const arr = await zarr.open(store, { kind: "array" });
   // {
   //   store: FetchStore,
@@ -54,7 +56,9 @@ automatically loads the other dependencies.
 <!DOCTYPE html>
 <script type="module">
   import * as zarr from "https://esm.sh/zarrita";
-  const store = new zarr.FetchStore("https://raw.githubusercontent.com/zarr-developers/zarr_implementations/5dc998ac72/examples/zarr.zr/blosc");
+  const store = new zarr.FetchStore(
+    "https://raw.githubusercontent.com/zarr-developers/zarr_implementations/5dc998ac72/examples/zarr.zr/blosc",
+  );
   const arr = await zarr.open(store, { kind: "array" });
   // {
   //   store: FetchStore,
@@ -91,7 +95,9 @@ automatically loads the other dependencies.
 </script>
 <script type="module">
   import * as zarr from "zarrita";
-  const store = new zarr.FetchStore("https://raw.githubusercontent.com/zarr-developers/zarr_implementations/5dc998ac72/examples/zarr.zr/blosc");
+  const store = new zarr.FetchStore(
+    "https://raw.githubusercontent.com/zarr-developers/zarr_implementations/5dc998ac72/examples/zarr.zr/blosc",
+  );
   const arr = await zarr.open(store, { kind: "array" });
   // {
   //   store: FetchStore,

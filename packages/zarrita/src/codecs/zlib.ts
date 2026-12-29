@@ -2,16 +2,16 @@ import { decompress } from "../util.js";
 import { unimplementedEncode } from "./_shared.js";
 
 export class ZlibCodec {
-	kind = "bytes_to_bytes";
+  kind = "bytes_to_bytes";
 
-	static fromConfig() {
-		return new ZlibCodec();
-	}
+  static fromConfig() {
+    return new ZlibCodec();
+  }
 
-	encode = unimplementedEncode("zlib");
+  encode = unimplementedEncode("zlib");
 
-	async decode(bytes: Uint8Array): Promise<Uint8Array> {
-		const buffer = await decompress(bytes, { format: "deflate" });
-		return new Uint8Array(buffer);
-	}
+  async decode(bytes: Uint8Array): Promise<Uint8Array> {
+    const buffer = await decompress(bytes, { format: "deflate" });
+    return new Uint8Array(buffer);
+  }
 }

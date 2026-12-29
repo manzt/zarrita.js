@@ -1,4 +1,5 @@
 import type { AbsolutePath, RangeQuery } from "@zarrita/storage";
+
 import { defineStoreExtension } from "./define.js";
 
 /**
@@ -14,9 +15,9 @@ import { defineStoreExtension } from "./define.js";
  * implementation of its own; bring whatever eviction policy you want.
  */
 export interface ByteCache {
-	has(key: string): boolean;
-	get(key: string): Uint8Array | undefined;
-	set(key: string, value: Uint8Array | undefined): void;
+  has(key: string): boolean;
+  get(key: string): Uint8Array | undefined;
+  set(key: string, value: Uint8Array | undefined): void;
 }
 
 /**
@@ -34,16 +35,13 @@ export interface ByteCache {
  * `keyFor` to narrow the policy (e.g. metadata-only, path-filtered,
  * shard-indices-only).
  */
-export type CacheKeyFor = (
-	path: AbsolutePath,
-	range?: RangeQuery,
-) => string | undefined;
+export type CacheKeyFor = (path: AbsolutePath, range?: RangeQuery) => string | undefined;
 
 /** Default policy: cache every request, disambiguating gets from ranges. */
 const defaultKeyFor: CacheKeyFor = (path, range) => {
-	if (range === undefined) return path;
-	if ("suffixLength" in range) return `${path}\0s:${range.suffixLength}`;
-	return `${path}\0r:${range.offset}:${range.length}`;
+  if (range === undefined) return path;
+  if ("suffixLength" in range) return `${path}\0s:${range.suffixLength}`;
+  return `${path}\0r:${range.offset}:${range.length}`;
 };
 
 /**
@@ -89,30 +87,30 @@ const defaultKeyFor: CacheKeyFor = (path, range) => {
  * ```
  */
 export const withByteCaching = defineStoreExtension(
-	(inner, opts?: { cache?: ByteCache; keyFor?: CacheKeyFor }) => {
-		let cache = opts?.cache ?? new Map<string, Uint8Array | undefined>();
-		let keyFor = opts?.keyFor ?? defaultKeyFor;
-		let innerGetRange = inner.getRange?.bind(inner);
-		return {
-			async get(path, options) {
-				let k = keyFor(path);
-				if (k !== undefined && cache.has(k)) return cache.get(k);
-				let value = await inner.get(path, options);
-				if (k !== undefined) cache.set(k, value);
-				return value;
-			},
-			// Only install the getRange override when the inner store actually
-			// supports it; otherwise the Proxy delegates the missing method
-			// straight through to the inner, which handles the error.
-			...(innerGetRange && {
-				async getRange(path, range, options) {
-					let k = keyFor(path, range);
-					if (k !== undefined && cache.has(k)) return cache.get(k);
-					let value = await innerGetRange(path, range, options);
-					if (k !== undefined) cache.set(k, value);
-					return value;
-				},
-			}),
-		};
-	},
+  (inner, opts?: { cache?: ByteCache; keyFor?: CacheKeyFor }) => {
+    let cache = opts?.cache ?? new Map<string, Uint8Array | undefined>();
+    let keyFor = opts?.keyFor ?? defaultKeyFor;
+    let innerGetRange = inner.getRange?.bind(inner);
+    return {
+      async get(path, options) {
+        let k = keyFor(path);
+        if (k !== undefined && cache.has(k)) return cache.get(k);
+        let value = await inner.get(path, options);
+        if (k !== undefined) cache.set(k, value);
+        return value;
+      },
+      // Only install the getRange override when the inner store actually
+      // supports it; otherwise the Proxy delegates the missing method
+      // straight through to the inner, which handles the error.
+      ...(innerGetRange && {
+        async getRange(path, range, options) {
+          let k = keyFor(path, range);
+          if (k !== undefined && cache.has(k)) return cache.get(k);
+          let value = await innerGetRange(path, range, options);
+          if (k !== undefined) cache.set(k, value);
+          return value;
+        },
+      }),
+    };
+  },
 );

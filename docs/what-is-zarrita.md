@@ -49,7 +49,6 @@ const region = await get(arr, [null, null]);
 - A collection of useful storage backends for Zarr.
 - Implement your own `Readable` and (optionally `Writable`) stores.
 
-
 ### [@zarrita/ndarray](/packages/ndarray)
 
 - Similar to `zarrita`'s builtin slicing but returns `scijs/ndarray` objects.

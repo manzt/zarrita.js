@@ -28,7 +28,7 @@
  */
 
 abstract class ZarritaError<T extends string> extends Error {
-	abstract readonly _tag: T;
+  abstract readonly _tag: T;
 }
 
 /**
@@ -36,22 +36,22 @@ abstract class ZarritaError<T extends string> extends Error {
  * asked for an array/group and the path holds the other kind.
  */
 export class NotFoundError extends ZarritaError<"NotFoundError"> {
-	override readonly _tag = "NotFoundError" as const;
-	override readonly name = "NotFoundError";
-	readonly path: string | undefined;
-	readonly found: "array" | "group" | undefined;
-	constructor(
-		context: string,
-		options: {
-			path?: string;
-			found?: "array" | "group";
-			cause?: unknown;
-		} = {},
-	) {
-		super(`Not found: ${context}`, { cause: options.cause });
-		this.path = options.path;
-		this.found = options.found;
-	}
+  override readonly _tag = "NotFoundError" as const;
+  override readonly name = "NotFoundError";
+  readonly path: string | undefined;
+  readonly found: "array" | "group" | undefined;
+  constructor(
+    context: string,
+    options: {
+      path?: string;
+      found?: "array" | "group";
+      cause?: unknown;
+    } = {},
+  ) {
+    super(`Not found: ${context}`, { cause: options.cause });
+    this.path = options.path;
+    this.found = options.found;
+  }
 }
 
 /**
@@ -60,16 +60,13 @@ export class NotFoundError extends ZarritaError<"NotFoundError"> {
  * load time.
  */
 export class InvalidMetadataError extends ZarritaError<"InvalidMetadataError"> {
-	override readonly _tag = "InvalidMetadataError" as const;
-	override readonly name = "InvalidMetadataError";
-	readonly path: string | undefined;
-	constructor(
-		message: string,
-		options: { path?: string; cause?: unknown } = {},
-	) {
-		super(message, { cause: options.cause });
-		this.path = options.path;
-	}
+  override readonly _tag = "InvalidMetadataError" as const;
+  override readonly name = "InvalidMetadataError";
+  readonly path: string | undefined;
+  constructor(message: string, options: { path?: string; cause?: unknown } = {}) {
+    super(message, { cause: options.cause });
+    this.path = options.path;
+  }
 }
 
 /**
@@ -77,13 +74,13 @@ export class InvalidMetadataError extends ZarritaError<"InvalidMetadataError"> {
  * codec via `zarr.registry` and retry to recover.
  */
 export class UnknownCodecError extends ZarritaError<"UnknownCodecError"> {
-	override readonly _tag = "UnknownCodecError" as const;
-	override readonly name = "UnknownCodecError";
-	readonly codec: string;
-	constructor(codec: string) {
-		super(`Unknown codec: ${codec}`);
-		this.codec = codec;
-	}
+  override readonly _tag = "UnknownCodecError" as const;
+  override readonly name = "UnknownCodecError";
+  readonly codec: string;
+  constructor(codec: string) {
+    super(`Unknown codec: ${codec}`);
+    this.codec = codec;
+  }
 }
 
 /**
@@ -92,27 +89,27 @@ export class UnknownCodecError extends ZarritaError<"UnknownCodecError"> {
  * or skipped without abandoning the surrounding read.
  */
 export class CodecPipelineError extends ZarritaError<"CodecPipelineError"> {
-	override readonly _tag = "CodecPipelineError" as const;
-	override readonly name = "CodecPipelineError";
-	readonly direction: "encode" | "decode";
-	readonly codec: string | undefined;
-	readonly chunkPath: string | undefined;
-	constructor(options: {
-		direction: "encode" | "decode";
-		codec?: string;
-		chunkPath?: string;
-		cause: unknown;
-	}) {
-		const parts = [
-			`Failed to ${options.direction} chunk`,
-			options.codec && `via codec "${options.codec}"`,
-			options.chunkPath && `at ${options.chunkPath}`,
-		].filter(Boolean);
-		super(parts.join(" "), { cause: options.cause });
-		this.direction = options.direction;
-		this.codec = options.codec;
-		this.chunkPath = options.chunkPath;
-	}
+  override readonly _tag = "CodecPipelineError" as const;
+  override readonly name = "CodecPipelineError";
+  readonly direction: "encode" | "decode";
+  readonly codec: string | undefined;
+  readonly chunkPath: string | undefined;
+  constructor(options: {
+    direction: "encode" | "decode";
+    codec?: string;
+    chunkPath?: string;
+    cause: unknown;
+  }) {
+    const parts = [
+      `Failed to ${options.direction} chunk`,
+      options.codec && `via codec "${options.codec}"`,
+      options.chunkPath && `at ${options.chunkPath}`,
+    ].filter(Boolean);
+    super(parts.join(" "), { cause: options.cause });
+    this.direction = options.direction;
+    this.codec = options.codec;
+    this.chunkPath = options.chunkPath;
+  }
 }
 
 /**
@@ -121,8 +118,8 @@ export class CodecPipelineError extends ZarritaError<"CodecPipelineError"> {
  * mismatch.
  */
 export class InvalidSelectionError extends ZarritaError<"InvalidSelectionError"> {
-	override readonly _tag = "InvalidSelectionError" as const;
-	override readonly name = "InvalidSelectionError";
+  override readonly _tag = "InvalidSelectionError" as const;
+  override readonly name = "InvalidSelectionError";
 }
 
 /**
@@ -131,22 +128,22 @@ export class InvalidSelectionError extends ZarritaError<"InvalidSelectionError">
  * runtime feature the host doesn't provide.
  */
 export class UnsupportedError extends ZarritaError<"UnsupportedError"> {
-	override readonly _tag = "UnsupportedError" as const;
-	override readonly name = "UnsupportedError";
-	readonly feature: string;
-	constructor(feature: string) {
-		super(`Unsupported: ${feature}`);
-		this.feature = feature;
-	}
+  override readonly _tag = "UnsupportedError" as const;
+  override readonly name = "UnsupportedError";
+  readonly feature: string;
+  constructor(feature: string) {
+    super(`Unsupported: ${feature}`);
+    this.feature = feature;
+  }
 }
 
 type AnyZarritaError =
-	| NotFoundError
-	| InvalidMetadataError
-	| UnknownCodecError
-	| CodecPipelineError
-	| InvalidSelectionError
-	| UnsupportedError;
+  | NotFoundError
+  | InvalidMetadataError
+  | UnknownCodecError
+  | CodecPipelineError
+  | InvalidSelectionError
+  | UnsupportedError;
 
 /**
  * Runtime guard for zarrita-thrown errors. Without tags, narrows to any
@@ -163,9 +160,9 @@ type AnyZarritaError =
  * ```
  */
 export function isZarritaError<T extends AnyZarritaError["_tag"]>(
-	err: unknown,
-	...tags: T[]
+  err: unknown,
+  ...tags: T[]
 ): err is Extract<AnyZarritaError, { _tag: T }> {
-	if (!(err instanceof ZarritaError)) return false;
-	return tags.length === 0 || (tags as string[]).includes(err._tag);
+  if (!(err instanceof ZarritaError)) return false;
+  return tags.length === 0 || (tags as string[]).includes(err._tag);
 }

@@ -22,10 +22,10 @@ pnpm test      # run tests
 | -------------------------- | ---------------------------------------------- |
 | `pnpm build`               | Build all packages with tsrs                   |
 | `pnpm test`                | Run tests with Vitest                          |
-| `pnpm check`               | Check formatting, lint, and types              |
+| `pnpm check`               | Check formatting, lint, and types with Vite+   |
 | `pnpm fix`                 | Format and auto-fix lint issues                |
 | `pnpm lint`                | Lint and type-check with Oxlint and tsrs       |
-| `pnpm format`              | Format code with Biome                         |
+| `pnpm format`              | Format code and sort imports with Oxfmt        |
 | `pnpm publint`             | Check each package is publish-ready            |
 | `pnpm run update-fixtures` | Regenerate v2/v3 test fixtures (requires `uv`) |
 | `pnpm clean`               | Remove all `dist/` folders                     |
