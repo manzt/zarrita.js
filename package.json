@@ -1,26 +1,29 @@
 {
-	"license": "MIT",
-	"scripts": {
-		"build": "tsc --build",
-		"clean": "pnpm --recursive exec rm -rf dist",
-		"test": "vitest",
-		"format": "biome format --write .",
-		"lint": "biome ci .",
-		"fix": "biome check --write .",
-		"publint": "pnpm --recursive --filter=\"./packages/**\" exec publint",
-		"update-fixtures": "uv run scripts/generate-v2.py && uv run scripts/generate-v3.py && bash scripts/zip-fixtures.sh",
-		"version": "changeset version && node scripts/sync-jsr.mjs"
-	},
-	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
-		"@changesets/cli": "^3.1.0",
-		"@petamoriken/float16": "^3.9.3",
-		"@svitejs/changesets-changelog-github-compact": "^1.2.0",
-		"@types/node": "^26.6.11",
-		"publint": "^0.3.25",
-		"tintype": "^0.2.0",
-		"typescript": "^7.0.2",
-		"vitest": "^5.1.2"
-	},
-	"packageManager": "pnpm@12.21.0"
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsrs --build",
+    "clean": "pnpm --recursive exec rm -rf dist",
+    "test": "vp test run",
+    "check": "vp check",
+    "fix": "vp check --fix",
+    "format": "vp fmt",
+    "lint": "vp lint",
+    "publint": "pnpm --recursive --filter=\"./packages/**\" exec publint",
+    "update-fixtures": "uv run scripts/generate-v2.py && uv run scripts/generate-v3.py && bash scripts/zip-fixtures.sh",
+    "version": "changeset version && node scripts/sync-jsr.mjs"
+  },
+  "devDependencies": {
+    "@changesets/cli": "catalog:",
+    "@petamoriken/float16": "catalog:",
+    "@svitejs/changesets-changelog-github-compact": "catalog:",
+    "@types/node": "catalog:",
+    "publint": "catalog:",
+    "tintype": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  },
+  "packageManager": "pnpm@12.31.0"
 }

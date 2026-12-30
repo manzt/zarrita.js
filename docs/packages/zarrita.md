@@ -145,9 +145,9 @@ import * as zarr from "zarrita";
 let root = zarr.root(new Map());
 let grp = await zarr.create(root);
 let arr = await zarr.create(root.resolve("foo"), {
-	dtype: "int32",
-	shape: [4, 4],
-	chunkShape: [2, 2],
+  dtype: "int32",
+  shape: [4, 4],
+  chunkShape: [2, 2],
 });
 console.log(root.store);
 // Map(2) {
@@ -155,7 +155,6 @@ console.log(root.store);
 //   '/foo/zarr.json' => Uint8Array(392) [ ... ],
 // }
 ```
-
 
 ## Slicing and indexing
 
@@ -223,11 +222,8 @@ What does this mean in practice? Imagine that you have a function that requires
 a `BigUint64Array` or `BigInt64Array`:
 
 ```typescript
-function getBigIntValue(
-	arr: BigInt64Array | BigUint64Array,
-	idx: number,
-): bigint {
-	return arr[idx];
+function getBigIntValue(arr: BigInt64Array | BigUint64Array, idx: number): bigint {
+  return arr[idx];
 }
 ```
 
@@ -236,10 +232,10 @@ system correctly infers that the value of chunk `data` is a `BigInt64Array`:
 
 ```javascript
 let arr = await zarr.create(root.resolve("foo"), {
-	dtype: "int64",
-	shape: [4, 4],
-	chunkShape: [2, 2],
-	dimensionNames: ["x", "y"],
+  dtype: "int64",
+  shape: [4, 4],
+  chunkShape: [2, 2],
+  dimensionNames: ["x", "y"],
 });
 let chunk = await arr.getChunk([0, 0]);
 // ^ Chunk<"int64">
@@ -272,13 +268,10 @@ data type (and make TypeScript happy), we can introduce a type guard to
 `chunk.data` type:
 
 ```javascript
-if (
-	chunk.data instanceof BigInt64Array ||
-	chunk.data instanceof BigUint64Array
-) {
-	getBigIntValue(chunk.data, 0); // 0n
+if (chunk.data instanceof BigInt64Array || chunk.data instanceof BigUint64Array) {
+  getBigIntValue(chunk.data, 0); // 0n
 } else {
-	throw Error("oops we don't support this!");
+  throw Error("oops we don't support this!");
 }
 ```
 
@@ -295,7 +288,7 @@ if (!arr.is("int64") || !arr.is("uint64")) {
   throw Error("data type not supported!");
 }
 const chunk = await arr.getChunk([0, 0]);
-   // ^ Chunk<"int64" | "uint64">
+// ^ Chunk<"int64" | "uint64">
 getBigIntValue(chunk.data, 0); // 0n
 ```
 
@@ -309,27 +302,27 @@ corresponding JavaScript primitive:
 
 ```javascript
 if (arr.is("bigint")) {
-	const chunk = await arr.getChunk([0, 0]);
-	// ^ Chunk<"int64" | "uint64">;
-	chunk.data;
-	// ^ BigUint64Array | BigUint64Array
+  const chunk = await arr.getChunk([0, 0]);
+  // ^ Chunk<"int64" | "uint64">;
+  chunk.data;
+  // ^ BigUint64Array | BigUint64Array
 }
 if (arr.is("number")) {
-	const chunk = await arr.getChunk([0, 0]);
-	// ^ Chunk<"int8" | "int16" | "int32" | "uint8" | "uint16" | "uint32" | "float32" | "float64">;
-	chunk.data;
-	// ^ Int8Array | Int16Array | Int32Array | Uint8Array | Uint16Array | Uint32Array | Float32Array | Float64Array
+  const chunk = await arr.getChunk([0, 0]);
+  // ^ Chunk<"int8" | "int16" | "int32" | "uint8" | "uint16" | "uint32" | "float32" | "float64">;
+  chunk.data;
+  // ^ Int8Array | Int16Array | Int32Array | Uint8Array | Uint16Array | Uint32Array | Float32Array | Float64Array
 }
 if (arr.is("string")) {
-	const chunk = await arr.getChunk([0, 0]);
-	// ^ Chunk<`v2:U${number}` | `v2:S${number}`>;
-	chunk.data;
-	// ^ ByteStringArray | UnicodeStringArray
+  const chunk = await arr.getChunk([0, 0]);
+  // ^ Chunk<`v2:U${number}` | `v2:S${number}`>;
+  chunk.data;
+  // ^ ByteStringArray | UnicodeStringArray
 }
 if (arr.is("boolean")) {
-	const chunk = await arr.getChunk([0, 0]);
-	// ^ Chunk<"bool">;
-	chunk.data;
-	// ^ BoolArray
+  const chunk = await arr.getChunk([0, 0]);
+  // ^ Chunk<"bool">;
+  chunk.data;
+  // ^ BoolArray
 }
 ```

@@ -1,37 +1,37 @@
 {
-	"name": "zarrita",
-	"version": "0.7.8",
-	"repository": "https://github.com/manzt/zarrita.js",
-	"license": "MIT",
-	"type": "module",
-	"sideEffects": false,
-	"files": [
-		"dist/",
-		"src/"
-	],
-	"exports": {
-		".": {
-			"types": "./src/index.ts",
-			"import": "./src/index.ts"
-		}
-	},
-	"dependencies": {
-		"@zarrita/storage": "workspace:^",
-		"numcodecs": "^0.3.2"
-	},
-	"devDependencies": {
-		"@types/ndarray": "^1.1.0",
-		"@types/ndarray-ops": "^1.2.7",
-		"ndarray": "^1.1.1",
-		"ndarray-ops": "^1.2.2"
-	},
-	"publishConfig": {
-		"main": "dist/src/index.js",
-		"exports": {
-			".": {
-				"types": "./dist/src/index.d.ts",
-				"import": "./dist/src/index.js"
-			}
-		}
-	}
+  "name": "zarrita",
+  "version": "0.7.8",
+  "license": "MIT",
+  "repository": "https://github.com/manzt/zarrita.js",
+  "files": [
+    "dist/",
+    "src/"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "main": "dist/src/index.js",
+    "exports": {
+      ".": {
+        "types": "./dist/src/index.d.ts",
+        "import": "./dist/src/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@zarrita/storage": "workspace:^",
+    "numcodecs": "^0.3.2"
+  },
+  "devDependencies": {
+    "@types/ndarray": "catalog:",
+    "@types/ndarray-ops": "catalog:",
+    "ndarray": "catalog:",
+    "ndarray-ops": "catalog:"
+  }
 }

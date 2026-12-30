@@ -18,7 +18,6 @@ Zarr has a wide range of supported datatypes. zarrita translates these into an a
 | [`bool`](https://github.com/zarr-developers/zarr-extensions/tree/main/data-types/bool)       | `BoolArray`                                                                                                         |
 | [`string`](https://github.com/zarr-developers/zarr-extensions/tree/main/data-types/string)   | [`Array`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array)\<string\>         |
 
-
 [Zarr V2 types](https://zarr.readthedocs.io/en/stable/user-guide/data_types/#data-types-in-zarr-version-2) are mapped to the above, with some specific additional cases.
 
 | V2 type                           | zarrita array type                                                                                         |
