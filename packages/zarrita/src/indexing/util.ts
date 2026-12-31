@@ -31,8 +31,9 @@ export function* product<T extends Array<Iterable<unknown>>>(
   // make a list of iterators from the iterables
   const iterators = iterables.map((it) => it[Symbol.iterator]());
   const results = iterators.map((it) => it.next());
+  // Like python, the product with an empty iterable is empty.
   if (results.some((r) => r.done)) {
-    throw new Error("Input contains an empty iterator.");
+    return;
   }
   for (let i = 0; ;) {
     if (results[i].done) {

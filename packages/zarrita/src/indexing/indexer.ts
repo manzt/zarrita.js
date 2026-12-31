@@ -141,6 +141,8 @@ class SliceDimIndexer {
       const dimChunkNitems = Math.ceil(
         (dimChunkSelStop - dimChunkSelStart) / this.step,
       );
+      // The selection is empty, or its step jumps over this chunk.
+      if (dimChunkNitems <= 0) continue;
 
       const dimOutSel: Indices = [dimOutOffset, dimOutOffset + dimChunkNitems, 1];
       yield { dimChunkIx, dimChunkSel, dimOutSel };
