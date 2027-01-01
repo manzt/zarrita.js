@@ -6,20 +6,20 @@ allowBuilds:
   esbuild: true
 
 catalog:
-  "@changesets/cli": ^3.1.0
+  "@changesets/cli": ^3.2.0
   "@petamoriken/float16": ^3.9.3
   "@svitejs/changesets-changelog-github-compact": ^1.2.0
   "@types/ndarray": ^1.1.0
   "@types/ndarray-ops": ^1.2.7
-  "@types/node": ^26.6.11
+  "@types/node": ^26.6.12
   ndarray: ^1.1.1
   ndarray-ops: ^1.2.2
   publint: ^0.3.25
   tintype: ^0.2.0
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   vitepress: 1.6.4
   vitepress-plugin-tabs: ^0.9.1
-  vue: ^3.5.41
+  vue: ^3.5.48
 
   # Keep these versions aligned with the Vite+ release.
   vite-plus: 1.12.0
