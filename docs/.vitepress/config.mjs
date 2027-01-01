@@ -36,6 +36,7 @@ export default defineConfig({
           { text: "Supported Types", link: "/supported-types" },
           { text: "Cookbook", link: "/cookbook" },
           { text: "Extensions", link: "/store-extensions" },
+          { text: "Codecs", link: "/codecs" },
         ],
       },
       {
