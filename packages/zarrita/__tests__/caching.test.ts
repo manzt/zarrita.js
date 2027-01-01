@@ -1,7 +1,12 @@
-import type { AbsolutePath, RangeQuery } from "@zarrita/storage";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
+
+import { type AbsolutePath, FileSystemStore, type RangeQuery } from "@zarrita/storage";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { type CacheKeyFor, withByteCaching } from "../src/extension/caching.js";
+import * as zarr from "../src/index.js";
 
 function fakeStore() {
   return {
@@ -163,5 +168,33 @@ describe("withByteCaching", () => {
       expect(inner1.get).toHaveBeenCalledOnce();
       expect(inner2.get).not.toHaveBeenCalled();
     });
+  });
+
+  it("reads a big-endian array from disk the same way twice", async () => {
+    let root = await fs.mkdtemp(path.join(os.tmpdir(), "zarrita-"));
+    try {
+      let store = new FileSystemStore(root);
+      let created = await zarr.create(store, {
+        shape: [2],
+        chunkShape: [2],
+        dtype: "int32",
+        codecs: [{ name: "bytes", configuration: { endian: "big" } }],
+      });
+      await zarr.set(created, null, {
+        data: new Int32Array([1, 2]),
+        shape: [2],
+        stride: [1],
+      });
+
+      let arr = await zarr.open.v3(withByteCaching(store), { kind: "array" });
+      let first = await zarr.get(arr);
+      expect(first.data).toEqual(new Int32Array([1, 2]));
+
+      let second = await zarr.get(arr);
+      expect(second.data).toEqual(new Int32Array([1, 2]));
+      expect(first.data).toEqual(new Int32Array([1, 2]));
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
   });
 });

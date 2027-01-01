@@ -62,4 +62,17 @@ describe("FileSystemStore", () => {
     const bytes2 = await store.getRange("/foo-partial", { suffixLength: 6 });
     expect(new TextDecoder().decode(bytes2)).toBe("World!");
   });
+
+  it("returns bytes that `slice` copies", async () => {
+    const store = new FileSystemStore(store_path);
+    await fs.writeFile(path.join(store_path, "foo-slice"), "Hello, World!");
+    const reads = [
+      await store.get("/foo-slice"),
+      await store.getRange("/foo-slice", { offset: 0, length: 5 }),
+      await store.getRange("/foo-slice", { suffixLength: 6 }),
+    ];
+    for (const bytes of reads) {
+      expect(bytes?.slice().buffer).not.toBe(bytes?.buffer);
+    }
+  });
 });

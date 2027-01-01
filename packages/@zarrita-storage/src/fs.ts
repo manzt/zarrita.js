@@ -1,4 +1,3 @@
-import { Buffer } from "node:buffer";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -16,12 +15,16 @@ class FileSystemStore implements AsyncMutable {
   async get(key: AbsolutePath, opts: GetOptions = {}): Promise<Uint8Array | undefined> {
     opts.signal?.throwIfAborted();
     let fp = path.join(this.root, stripPrefix(key));
-    return fs.promises
-      .readFile(fp, { signal: opts.signal })
-      .catch((err: NodeJS.ErrnoException) => {
-        if (err.code === "ENOENT") return undefined;
-        throw err;
-      });
+    return (
+      fs.promises
+        .readFile(fp, { signal: opts.signal })
+        // Buffer.slice() returns a view, but callers expect a copy
+        .then((buf) => new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength))
+        .catch((err: NodeJS.ErrnoException) => {
+          if (err.code === "ENOENT") return undefined;
+          throw err;
+        })
+    );
   }
 
   async getRange(
@@ -36,7 +39,7 @@ class FileSystemStore implements AsyncMutable {
       filehandle = await fs.promises.open(fp, "r");
       if ("suffixLength" in range) {
         let stats = await filehandle.stat();
-        let data = Buffer.alloc(range.suffixLength);
+        let data = new Uint8Array(range.suffixLength);
         await filehandle.read(
           data,
           0,
@@ -46,7 +49,7 @@ class FileSystemStore implements AsyncMutable {
         opts.signal?.throwIfAborted();
         return data;
       }
-      let data = Buffer.alloc(range.length);
+      let data = new Uint8Array(range.length);
       await filehandle.read(data, 0, range.length, range.offset);
       opts.signal?.throwIfAborted();
       return data;
