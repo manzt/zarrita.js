@@ -1,5 +1,12 @@
 # @zarrita/ndarray
 
+## 0.1.10
+
+### Patch Changes
+
+- Updated dependencies [[`13bd4d6`](https://github.com/manzt/zarrita.js/commit/13bd4d6170e4f73d79904374e0c2f65891ef0171)]:
+  - zarrita@0.8.0
+
 ## 0.1.9
 
 ### Patch Changes
