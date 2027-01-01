@@ -1,5 +1,37 @@
 # zarrita
 
+## 0.8.0
+
+### Minor Changes
+
+- **`zarr.open` now tries v3 first.** ([#487](https://github.com/manzt/zarrita.js/pull/487))
+  
+  `zarr.open` is a convenience function for opening v2 and v3 datasets without specifying the format. As the Zarr ecosystem moves toward v3, we’ve updated the default detection order to prefer v3. Subsequent opens prefer the last format that worked on that store.
+  
+  Most users can upgrade without changes. If both formats exist at the same path, `zarr.open` may now open a different node.
+  
+  If you know the format, we recommend using `zarr.open.v2` or `zarr.open.v3` directly. For more control over detection, you can combine them in your own helper. For example, to always try v2 first:
+  
+  ```js
+  import * as zarr from "zarrita";
+  
+  async function openV2First(location, options) {
+    try {
+      return await zarr.open.v2(location, options);
+    } catch (err) {
+      if (!zarr.isZarritaError(err, "NotFoundError", "InvalidMetadataError")) {
+        throw err;
+      }
+      return zarr.open.v3(location, options);
+    }
+  }
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`f247317`](https://github.com/manzt/zarrita.js/commit/f2473179970ca082697064fafea6d34e1dea9913), [`9c0237b`](https://github.com/manzt/zarrita.js/commit/9c0237b0ae1fe93366ccb0dea0552cf12e6b274f)]:
+  - @zarrita/storage@0.2.2
+
 ## 0.7.8
 
 ### Patch Changes
